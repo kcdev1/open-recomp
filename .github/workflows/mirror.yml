@@ -1,0 +1,65 @@
+name: mirror
+
+# Pushes main and tags to other forges so the project survives a takedown or
+# account loss on GitHub. Each mirror is optional: configure it in the repo
+# settings and it starts working; unconfigured ones are skipped.
+#
+#   Codeberg: secret CODEBERG_TOKEN (access token with repo write) and
+#             variable CODEBERG_REPO (owner/name, an empty repo you created)
+#   GitLab:   secret GITLAB_TOKEN (project access token, write_repository) and
+#             variable GITLAB_REPO (group/name)
+#
+# Radicle needs a running node and runs from a maintainer's machine instead:
+# scripts/mirror-radicle.sh. See docs/RESILIENCE.md.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "11 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Push to configured mirrors
+        env:
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+          CODEBERG_REPO: ${{ vars.CODEBERG_REPO }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_REPO: ${{ vars.GITLAB_REPO }}
+        run: |
+          set -u
+          git fetch --tags --quiet origin
+          pushed=0
+          push() { # name url-without-credentials token-user token
+            local name="$1" url="$2" user="$3" token="$4"
+            echo "::add-mask::$token"
+            local authed="https://${user}:${token}@${url#https://}"
+            if git push --quiet --force "$authed" HEAD:refs/heads/main && git push --quiet --force "$authed" --tags; then
+              echo "mirrored to $name ($url)"; pushed=$((pushed + 1))
+            else
+              echo "::warning::mirror to $name failed"
+            fi
+          }
+          valid() { [[ "$1" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)+$ ]]; }
+          if [ -n "$CODEBERG_TOKEN" ] && valid "${CODEBERG_REPO:-}"; then
+            push Codeberg "https://codeberg.org/${CODEBERG_REPO}.git" oauth2 "$CODEBERG_TOKEN"
+          else echo "Codeberg not configured, skipping"; fi
+          if [ -n "$GITLAB_TOKEN" ] && valid "${GITLAB_REPO:-}"; then
+            push GitLab "https://gitlab.com/${GITLAB_REPO}.git" oauth2 "$GITLAB_TOKEN"
+          else echo "GitLab not configured, skipping"; fi
+          echo "$pushed mirror(s) updated"

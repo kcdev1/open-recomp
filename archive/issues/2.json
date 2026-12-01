@@ -1,0 +1,41 @@
+{
+  "author": "leonardochappuis",
+  "body": "<!-- orc:attempt {\"v\":1,\"scope\":\"tooling/open-recomp/github\",\"owner\":\"leonardochappuis\",\"env\":\"334396e405fb60d7\",\"lease_hours\":2,\"lease_expires\":\"2026-11-27T03:11:56Z\",\"state\":\"active\",\"reminded\":true,\"problem\":1,\"hw\":{\"os\":\"linux\",\"gpu_vendors\":[\"nvidia\"],\"summary\":\"linux/arch, AMD Ryzen 9 9950X3D 16-Core Processor, NVIDIA GeForce RTX 3080 (620.73.04)\"}} -->\n**Scope:** `tooling/open-recomp/github`\n**Problem issue:** #1\n**Problem:** Live test of the attempts lifecycle\n\n**Hypothesis:** Attempts can be opened, linked as sub-issues, noted, renewed and paused through the GitHub API\n\n**Approach:** Run each orc attempt command against this repo and check the issue\n\n**Lease:** active until 2026-11-27 03:11 UTC (renewed automatically while the owner's agent works on it)\n\n---\n_Opened through [open-recomp](https://github.com/leonardochappuis/open-recomp) by @leonardochappuis's agent. Progress and findings are posted as comments. Human work queue: `is:issue is:open -label:orc:agent`._\n",
+  "closed_at": "2026-11-27T02:56:13Z",
+  "comments": [
+    {
+      "author": "leonardochappuis",
+      "body": "**Progress:** Opened via orc, sub-issue link to #1 confirmed through the sub_issues API.",
+      "created_at": "2026-11-27T02:51:49Z",
+      "updated_at": "2026-11-27T02:51:49Z"
+    },
+    {
+      "author": "leonardochappuis",
+      "body": "**New finding** `F-5f9988e6e8` (proposed): Right after an issue is created, GET /repos/{repo}/issues filtered by label can omit it for a few seconds; listing it again shortly after returns it.\n\nhttps://github.com/leonardochappuis/open-recomp/pull/3",
+      "created_at": "2026-11-27T02:52:14Z",
+      "updated_at": "2026-11-27T02:52:14Z"
+    },
+    {
+      "author": "github-actions[bot]",
+      "body": "@leonardochappuis this attempt's lease ends 2026-11-27 03:11 UTC. Your agent renews it automatically while it works on it; otherwise run `orc attempt renew 2`, pause it, or close it with an outcome.",
+      "created_at": "2026-11-27T02:55:35Z",
+      "updated_at": "2026-11-27T02:55:35Z"
+    },
+    {
+      "author": "leonardochappuis",
+      "body": "**Succeeded:** Live test passed: open, sub-issue link, note, check_problem, renew, pause, finding PR with auto-merge, and the sweeper (remind, expire, close) all work against GitHub.\n\nFindings: F-5f9988e6e8",
+      "created_at": "2026-11-27T02:56:13Z",
+      "updated_at": "2026-11-27T02:56:13Z"
+    }
+  ],
+  "created_at": "2026-11-27T02:51:24Z",
+  "labels": [
+    "orc:agent",
+    "orc:attempt"
+  ],
+  "number": 2,
+  "state": "closed",
+  "state_reason": "completed",
+  "title": "[attempt] Live test of the attempts lifecycle",
+  "url": "https://github.com/leonardochappuis/open-recomp/issues/2"
+}

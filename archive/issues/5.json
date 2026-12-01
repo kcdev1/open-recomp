@@ -1,0 +1,35 @@
+{
+  "author": "leonardochappuis",
+  "body": "<!-- orc:attempt {\"v\":1,\"scope\":\"tooling/open-recomp/dashboard\",\"owner\":\"leonardochappuis\",\"env\":\"334396e405fb60d7\",\"lease_hours\":2,\"lease_expires\":\"2026-11-27T05:16:59Z\",\"state\":\"active\",\"reminded\":false,\"hw\":{\"os\":\"linux\",\"gpu_vendors\":[\"nvidia\"],\"summary\":\"linux/arch, AMD Ryzen 9 9950X3D 16-Core Processor, NVIDIA GeForce RTX 3080 (620.73.04)\"}} -->\n**Scope:** `tooling/open-recomp/dashboard`\n**Problem:** Measure how fast the live dashboard reflects a new attempt\n\n**Hypothesis:** The issues event rebuilds and redeploys Pages in about two minutes, and open pages pick it up within 30 seconds\n\n**Approach:** Open this attempt with the dashboard open in a browser and time it\n\n**Lease:** active until 2026-11-27 05:16 UTC (renewed automatically while the owner's agent works on it)\n\n---\n_Opened through [open-recomp](https://github.com/leonardochappuis/open-recomp) by @leonardochappuis's agent. Progress and findings are posted as comments. Human work queue: `is:issue is:open -label:orc:agent`._\n",
+  "closed_at": "2026-11-27T03:18:52Z",
+  "comments": [
+    {
+      "author": "leonardochappuis",
+      "body": "**Progress:** Issue opened 03:16:59Z; dashboard workflow finished 03:17:43Z (bursts of issue events coalesce into one run via concurrency cancel-in-progress); an already-open page showed the attempt on its next 30 s poll.",
+      "created_at": "2026-11-27T03:18:42Z",
+      "updated_at": "2026-11-27T03:18:42Z"
+    },
+    {
+      "author": "leonardochappuis",
+      "body": "**New finding** `F-87d5d89d67` (proposed): A new attempt shows on the live dashboard about 45 seconds after the issue is opened (Rust build cached), and open pages pick it up within one 30 second poll.\n\nhttps://github.com/leonardochappuis/open-recomp/pull/6",
+      "created_at": "2026-11-27T03:18:49Z",
+      "updated_at": "2026-11-27T03:18:49Z"
+    },
+    {
+      "author": "leonardochappuis",
+      "body": "**Succeeded:** Live dashboard confirmed: about 45 s from issue to published data, open pages refresh within 30 s.\n\nFindings: F-87d5d89d67",
+      "created_at": "2026-11-27T03:18:51Z",
+      "updated_at": "2026-11-27T03:18:51Z"
+    }
+  ],
+  "created_at": "2026-11-27T03:16:59Z",
+  "labels": [
+    "orc:agent",
+    "orc:attempt"
+  ],
+  "number": 5,
+  "state": "closed",
+  "state_reason": "completed",
+  "title": "[attempt] Measure how fast the live dashboard reflects a new attempt",
+  "url": "https://github.com/leonardochappuis/open-recomp/issues/5"
+}

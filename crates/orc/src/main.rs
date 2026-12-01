@@ -1,4 +1,5 @@
 mod agentfiles;
+mod archive;
 mod attempts;
 mod check;
 mod context;
@@ -135,6 +136,14 @@ enum Cmd {
         root: Option<PathBuf>,
         #[arg(long)]
         dry_run: bool,
+    },
+    /// Snapshot GitHub issues and comments into archive/ (run by a scheduled Action).
+    Archive {
+        #[arg(long)]
+        repo: String,
+        /// Repo root to write into (default: current directory).
+        #[arg(long)]
+        root: Option<PathBuf>,
     },
     /// Local MCP server over stdio.
     Mcp,
@@ -431,6 +440,11 @@ fn run(cli: Cli) -> Result<()> {
             for line in attempts::sweep(&repo, &policy, dry_run)? {
                 println!("{line}");
             }
+        }
+        Cmd::Archive { repo, root } => {
+            let root = root.unwrap_or(std::env::current_dir()?);
+            let (n, changed) = archive::run(&repo, &root)?;
+            println!("archived {n} issues, {changed} file(s) changed");
         }
         Cmd::Mcp => mcp::serve()?,
         Cmd::Hook(HookCmd::SessionStart) => hooks::session_start(),

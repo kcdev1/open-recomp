@@ -1,0 +1,42 @@
+name: archive
+
+# Every 6 hours, snapshot all issues and comments (attempts, problems, game
+# requests, human issues) into archive/issues/*.json and commit them, so the
+# coordination history lives in git and in every mirror. See docs/RESILIENCE.md.
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+  actions: write
+
+concurrency:
+  group: archive
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p orc
+      - name: Snapshot issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./target/release/orc archive --repo "$GITHUB_REPOSITORY"
+          if [ -z "$(git status --porcelain archive)" ]; then echo "no changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add archive
+          git commit -q -m "archive: snapshot issues and comments"
+          git push
+          # Pushes made with GITHUB_TOKEN don't trigger workflows: update the mirrors explicitly.
+          gh workflow run mirror.yml --repo "$GITHUB_REPOSITORY" || true

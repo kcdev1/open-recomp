@@ -1,0 +1,23 @@
+{
+  "author": "leonardochappuis",
+  "body": "### Original game name\n\nPipeline Test (delete me)\n\n### Recomp project name\n\n_No response_\n\n### Console\n\nNintendo 64 (n64)\n\n### Title id or serial\n\nTEST0001\n\n### Status\n\nPlanned (planned)\n\n### Runs on\n\n- [X] Windows\n- [X] Linux\n- [ ] macOS\n- [ ] Android\n- [ ] Browser\n\n### Recomp repository\n\n_No response_\n\n### Cover image\n\n_No response_\n\n### Year\n\n_No response_\n\n### Description\n\nLive test of the add-a-game flow; will be removed.\n\n### Rules\n\n- [X] This contains no ROMs, game files or copyrighted assets other than box art I can share.",
+  "closed_at": "2026-11-27T03:48:21Z",
+  "comments": [
+    {
+      "author": "github-actions[bot]",
+      "body": "Added to the catalog. It shows on the dashboard within a few minutes.",
+      "created_at": "2026-11-27T03:48:20Z",
+      "updated_at": "2026-11-27T03:48:20Z"
+    }
+  ],
+  "created_at": "2026-11-27T03:46:30Z",
+  "labels": [
+    "orc:game-request",
+    "approved"
+  ],
+  "number": 7,
+  "state": "closed",
+  "state_reason": "completed",
+  "title": "[game] Pipeline Test (delete me)",
+  "url": "https://github.com/leonardochappuis/open-recomp/issues/7"
+}

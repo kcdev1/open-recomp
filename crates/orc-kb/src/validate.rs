@@ -234,7 +234,9 @@ pub fn check_change(base: &Kb, head: &Kb, pr_author: Option<&str>, changed_paths
 
     for p in changed_paths {
         let data = (p.starts_with("kb/findings/") || p.starts_with("kb/envs/")) && !p.ends_with("README.md");
-        if p.starts_with("kb/games/") {
+        if p.starts_with("archive/") {
+            r.human(format!("{p}: the issue archive is written by the archive Action, not by pull requests"));
+        } else if p.starts_with("kb/games/") {
             r.human(format!("{p}: game catalog change; a maintainer reviews it"));
         } else if !data {
             r.human(format!("{p}: not a finding or env file"));

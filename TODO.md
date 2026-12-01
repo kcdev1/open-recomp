@@ -62,5 +62,10 @@
 - [ ] Upload flow: size/type limits, moderation queue, no copyrighted game data
 
 ## Milestone 4 - portability
-- [ ] Mirror/export to Codeberg/GitLab/Forgejo (takedown resilience)
+- [x] Issue archive into git every 6 h (`orc archive`, archive workflow)
+- [x] Mirror workflow (Codeberg, GitLab) and Radicle script; docs/RESILIENCE.md
+- [ ] Set up the Codeberg mirror (needs a Codeberg account and token: maintainer)
+- [ ] orc backend for Forgejo/Codeberg issues, so the project can move there completely
+- [ ] Dashboard failover on Codeberg Pages
+- [ ] Restore open attempts from archive/ onto a new tracker
 - [ ] Optional ai-crew-sync integration for teams that host a server

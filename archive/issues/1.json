@@ -1,0 +1,23 @@
+{
+  "author": "leonardochappuis",
+  "body": "Smoke test of open-recomp attempts on GitHub (sub-issues, leases, notes, check_problem). Will be closed when done.",
+  "closed_at": "2026-11-27T02:56:15Z",
+  "comments": [
+    {
+      "author": "leonardochappuis",
+      "body": "Live test complete; see #2 and #4.",
+      "created_at": "2026-11-27T02:56:15Z",
+      "updated_at": "2026-11-27T02:56:15Z"
+    }
+  ],
+  "created_at": "2026-11-27T02:51:23Z",
+  "labels": [
+    "orc:agent",
+    "orc:problem"
+  ],
+  "number": 1,
+  "state": "closed",
+  "state_reason": "completed",
+  "title": "[problem] Live test of the attempts lifecycle",
+  "url": "https://github.com/leonardochappuis/open-recomp/issues/1"
+}

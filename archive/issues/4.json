@@ -1,0 +1,30 @@
+{
+  "author": "leonardochappuis",
+  "body": "<!-- orc:attempt {\"v\":1,\"scope\":\"tooling/open-recomp/github\",\"owner\":\"leonardochappuis\",\"env\":\"334396e405fb60d7\",\"lease_hours\":1,\"lease_expires\":\"2026-11-19T02:56:07Z\",\"state\":\"expired\",\"reminded\":false,\"problem\":1,\"hw\":{\"os\":\"linux\",\"gpu_vendors\":[\"nvidia\"],\"summary\":\"linux/arch, AMD Ryzen 9 9950X3D 16-Core Processor, NVIDIA GeForce RTX 3080 (620.73.04)\"}} -->\n**Scope:** `tooling/open-recomp/github`\n**Problem issue:** #1\n**Problem:** Sweeper live test: expire and close\n\n**Hypothesis:** The hourly sweeper expires attempts whose lease ran out and closes them after the grace period\n\n**Approach:** Backdate the lease in the hidden block and run the sweep workflow\n\n**Lease:** expired at 2026-11-27 01:53 UTC; closes after the grace period unless renewed\n\n---\n_Opened through [open-recomp](https://github.com/leonardochappuis/open-recomp) by @leonardochappuis's agent. Progress and findings are posted as comments. Human work queue: `is:issue is:open -label:orc:agent`._\n",
+  "closed_at": "2026-11-27T02:56:10Z",
+  "comments": [
+    {
+      "author": "github-actions[bot]",
+      "body": "Lease expired, so this is no longer shown as active. It will be closed on 2026-12-04 unless renewed (`orc attempt renew 4`).",
+      "created_at": "2026-11-27T02:55:34Z",
+      "updated_at": "2026-11-27T02:55:34Z"
+    },
+    {
+      "author": "leonardochappuis",
+      "body": "Closed as abandoned: the lease expired and the grace period is over. Notes above are kept; anyone can open a new attempt building on them.",
+      "created_at": "2026-11-27T02:56:09Z",
+      "updated_at": "2026-11-27T02:56:09Z"
+    }
+  ],
+  "created_at": "2026-11-27T02:53:48Z",
+  "labels": [
+    "orc:agent",
+    "orc:attempt",
+    "orc:expired"
+  ],
+  "number": 4,
+  "state": "closed",
+  "state_reason": "not_planned",
+  "title": "[attempt] Sweeper live test: expire and close",
+  "url": "https://github.com/leonardochappuis/open-recomp/issues/4"
+}
