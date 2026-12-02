@@ -50,7 +50,7 @@ function PullRow({ pr, person, merged }: { pr: Pull; person?: Person; merged?: b
         <UserLink login={pr.author} /> <TrustBadge p={person} />
         {merged ? <>merged <TimeAgo iso={pr.merged_at ?? pr.created_at} /></> : <TimeAgo iso={pr.created_at} />}
         <ExtLink href={pr.url} className="inline-flex items-center gap-1 text-primary">
-          {merged ? <><Undo2 className="size-3.5" /> revert</> : <>review <ExternalLink className="size-3" /></>}
+          {merged ? <><Undo2 className="size-3.5" /> open to revert</> : <>review <ExternalLink className="size-3" /></>}
         </ExtLink>
       </span>
     </Row>
@@ -145,7 +145,7 @@ export function Review({ data }: { data: Data }) {
         </Section>
 
         <Section icon={GitMerge} title="Recently merged" count={(data.merged ?? []).length}
-          hint="Knowledge changes merged lately. To roll one back, open it and use GitHub's Revert button (it opens a new PR).">
+          hint="Knowledge changes merged lately. Maintainers roll one back with GitHub's Revert button on the PR, which opens a new PR to merge. Others can't: a PR that deletes or rewrites someone's finding always waits for a maintainer.">
           {(data.merged ?? []).length ? (data.merged ?? []).map((p) => <PullRow key={p.repo + p.number} pr={p} person={personOf(p.repo, p.author)} merged />) : <p className="text-sm text-muted-foreground">Nothing yet.</p>}
           {otherOpen.length > 0 && <p className="px-2 pt-2 text-xs text-muted-foreground">{otherOpen.length} more open knowledge PR(s) are being checked automatically.</p>}
         </Section>
