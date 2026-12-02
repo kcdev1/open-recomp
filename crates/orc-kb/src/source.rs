@@ -11,6 +11,10 @@ pub trait FileSource {
     /// Repo-relative paths (with `/`) of files directly under `dir`.
     fn list(&self, dir: &str) -> Vec<String>;
     fn read(&self, path: &str) -> Option<String>;
+    /// Raw bytes (images). Defaults to the text read.
+    fn read_bytes(&self, path: &str) -> Option<Vec<u8>> {
+        self.read(path).map(String::into_bytes)
+    }
 }
 
 pub struct FsSource {
@@ -37,6 +41,10 @@ impl FileSource for FsSource {
 
     fn read(&self, path: &str) -> Option<String> {
         std::fs::read_to_string(self.root.join(path)).ok()
+    }
+
+    fn read_bytes(&self, path: &str) -> Option<Vec<u8>> {
+        std::fs::read(self.root.join(path)).ok()
     }
 }
 
@@ -76,6 +84,16 @@ impl FileSource for GitSource {
 
     fn read(&self, path: &str) -> Option<String> {
         self.git(&["cat-file", "blob", &format!("{}:{path}", self.rev)])
+    }
+
+    fn read_bytes(&self, path: &str) -> Option<Vec<u8>> {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(&self.repo)
+            .args(["cat-file", "blob", &format!("{}:{path}", self.rev)])
+            .output()
+            .ok()?;
+        out.status.success().then_some(out.stdout)
     }
 }
 

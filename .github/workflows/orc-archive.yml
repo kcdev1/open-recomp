@@ -26,7 +26,10 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release -p orc
+      - name: Get orc (prebuilt when unchanged)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-orc.sh
       - name: Snapshot issues
         env:
           GH_TOKEN: ${{ github.token }}

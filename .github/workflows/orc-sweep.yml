@@ -29,7 +29,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release -p orc
+      - name: Get orc (prebuilt when unchanged)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-orc.sh
       - env:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}

@@ -53,8 +53,40 @@ pub fn check(kb: &Kb) -> Report {
     }
     for (path, g) in kb.games.values() {
         check_game(path, g, &mut r);
+        if let Some(c) = g.cover.as_deref().filter(|c| c.starts_with(crate::game::COVERS_DIR)) {
+            if !kb.covers.contains_key(c) {
+                r.err(format!("{path}: cover {c} is not in the repo"));
+            }
+        }
+    }
+    for (path, (size, head)) in &kb.covers {
+        check_cover(path, *size, head, &mut r);
     }
     r
+}
+
+/// Covers must be small real images whose bytes match their extension.
+pub const MAX_COVER_BYTES: usize = 1024 * 1024;
+
+fn check_cover(path: &str, size: usize, head: &[u8], r: &mut Report) {
+    if !crate::game::is_cover(path) {
+        r.err(format!("{path}: covers must be .png, .jpg/.jpeg or .webp with a simple file name"));
+        return;
+    }
+    if size > MAX_COVER_BYTES {
+        r.err(format!("{path}: {size} bytes; covers are limited to 1 MiB"));
+    }
+    let lower = path.to_ascii_lowercase();
+    let ok = if lower.ends_with(".png") {
+        head.starts_with(b"\x89PNG\r\n\x1a\n")
+    } else if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
+        head.starts_with(&[0xFF, 0xD8, 0xFF])
+    } else {
+        head.len() >= 12 && &head[..4] == b"RIFF" && &head[8..12] == b"WEBP"
+    };
+    if !ok {
+        r.err(format!("{path}: contents are not a real {} image", lower.rsplit('.').next().unwrap_or("")));
+    }
 }
 
 /// Problems with a game entry on its own (used for issue-form requests).
@@ -599,6 +631,23 @@ mod tests {
         assert_eq!(rep["alice"].score, 3);
         assert_eq!(rep["bob"].reviews_given, 1);
         assert_eq!(rep["bob"].score, 1);
+    }
+
+    #[test]
+    fn covers_are_checked() {
+        let png: Vec<u8> = b"\x89PNG\r\n\x1a\nrest".to_vec();
+        let mut r = Report::default();
+        check_cover("kb/games/covers/a.png", png.len(), &png[..12], &mut r);
+        assert!(r.ok(), "{r:?}");
+        let mut r = Report::default();
+        check_cover("kb/games/covers/a.png", 10, b"<html>evil", &mut r);
+        assert!(r.errors.iter().any(|e| e.contains("not a real png")), "{r:?}");
+        let mut r = Report::default();
+        check_cover("kb/games/covers/a.jpg", 2 * 1024 * 1024, &[0xFF, 0xD8, 0xFF, 0xE0], &mut r);
+        assert!(r.errors.iter().any(|e| e.contains("1 MiB")), "{r:?}");
+        let mut r = Report::default();
+        check_cover("kb/games/covers/a.svg", 10, b"<svg", &mut r);
+        assert!(!r.ok());
     }
 
     #[test]

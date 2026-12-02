@@ -56,6 +56,8 @@ pub struct Kb {
     pub envs: BTreeMap<String, String>,
     /// scope -> (path, game)
     pub games: BTreeMap<String, (String, Game)>,
+    /// Uploaded covers: path -> (size in bytes, first bytes for type sniffing).
+    pub covers: BTreeMap<String, (usize, Vec<u8>)>,
     pub errors: Vec<LoadError>,
 }
 
@@ -107,6 +109,14 @@ impl Kb {
                     }
                 }
                 Err(e) => kb.err(&path, format!("invalid game: {e}")),
+            }
+        }
+        for path in src.list(game::COVERS_DIR) {
+            if is_placeholder(&path) {
+                continue;
+            }
+            if let Some(bytes) = src.read_bytes(&path) {
+                kb.covers.insert(path, (bytes.len(), bytes.iter().take(16).copied().collect()));
             }
         }
         for path in src.list(FINDINGS_DIR) {

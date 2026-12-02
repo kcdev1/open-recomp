@@ -50,7 +50,7 @@
 - [x] Add your game: issue form, agent prompt, approve-by-label Action; Unfiltered page
 - [x] Contribute dialog per game; agent guides in docs/agents/
 - [x] `orc init` writes AGENTS.md/CLAUDE.md, .mcp.json and hooks for forks
-- [ ] Faster rebuilds (prebuilt orc instead of compiling in the Action)
+- [x] Faster rebuilds: workflows use the latest release binary when crates/ is unchanged (scripts/ci-orc.sh)
 - [x] Finding details rendered as Markdown (no raw HTML, https links only, no images)
 - [x] Review page: needs-human PRs, game requests, disputed/suspect findings, attempt limits,
       expired attempts, recent merges to revert, moderation, contributor reputation
@@ -64,7 +64,8 @@
   - TheGamesDB (API key)
   - IGDB (via Twitch API, key + ToS)
   - ScreenScraper (account, rate limits)
-- [ ] Upload flow: size/type limits, moderation queue, no copyrighted game data
+- [x] Upload flow: covers limited to 1 MiB, bytes must match png/jpg/webp, maintainer approval,
+      unreviewed covers hidden on Unfiltered until shown
 
 ## Milestone 4 - portability
 - [x] Issue archive into git every 6 h (`orc archive`, archive workflow)
@@ -76,4 +77,4 @@
 - [x] Dashboard copy on Codeberg Pages via git-pages (dashboard workflow); needs the Codeberg token
       to include user: read (maintainer action)
 - [ ] Restore open attempts from archive/ onto a new tracker
-- [ ] Optional ai-crew-sync integration for teams that host a server
+- [ ] (parked) Optional ai-crew-sync integration for teams that host a server

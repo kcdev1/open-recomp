@@ -43,7 +43,10 @@ jobs:
       - name: Build the site
         working-directory: web
         run: npm ci && npm run build
-      - run: cargo build --release -p orc
+      - name: Get orc (prebuilt when unchanged)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci-orc.sh
       - name: Build dashboard
         env:
           GH_TOKEN: ${{ github.token }}

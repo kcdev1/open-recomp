@@ -270,6 +270,13 @@ impl FileSource for Overlay<'_> {
             None => self.base.read(path),
         }
     }
+
+    fn read_bytes(&self, path: &str) -> Option<Vec<u8>> {
+        match self.files.get(path) {
+            Some(data) => Some(data.clone()),
+            None => self.base.read_bytes(path),
+        }
+    }
 }
 
 fn open_pr(
