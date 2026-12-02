@@ -42,6 +42,17 @@ pub fn attempts_text(attempts: &[&Attempt]) -> String {
 
 /// Context for a scope: verified findings, recent proposals, open attempts.
 pub fn for_scope(kb: &Kb, scope_path: &str, attempts: Option<&[Attempt]>, me: Option<&str>) -> String {
+    for_scope_with(kb, scope_path, attempts, me, &[])
+}
+
+/// Like `for_scope`, also listing findings pending in open PRs.
+pub fn for_scope_with(
+    kb: &Kb,
+    scope_path: &str,
+    attempts: Option<&[Attempt]>,
+    me: Option<&str>,
+    pending: &[(u64, orc_kb::Finding)],
+) -> String {
     let mut s = format!("{PREAMBLE}\n\nScope: {scope_path}\n\n");
     let verified = search(
         kb,
@@ -59,6 +70,12 @@ pub fn for_scope(kb: &Kb, scope_path: &str, attempts: Option<&[Attempt]>, me: Op
     );
     if !recent.is_empty() {
         let _ = write!(s, "Recent unverified findings (may be wrong):\n{}\n", hits_text(&recent));
+    }
+    let mut pend = crate::pending::matching(pending, "", Some(scope_path));
+    pend.truncate(5);
+    if !pend.is_empty() {
+        s.push_str(&crate::pending::text(&pend));
+        s.push('\n');
     }
     match attempts {
         Some(all) => {

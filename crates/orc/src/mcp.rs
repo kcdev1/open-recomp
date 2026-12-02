@@ -24,7 +24,8 @@ fn instructions(ctx: &Result<Ctx>) -> String {
     let Ok(kb) = ctx.kb() else { return base };
     let attempts = ctx.repo().ok().and_then(|r| attempts::list(r).ok());
     let me = publish::login(ctx).ok();
-    let text = context::for_scope(&kb, &ctx.project.default_scope, attempts.as_deref(), me.as_deref());
+    let text =
+        context::for_scope_with(&kb, &ctx.project.default_scope, attempts.as_deref(), me.as_deref(), &ctx.pending());
     crate::hooks::limit(text, Some(INSTRUCTIONS_MAX))
 }
 
@@ -258,14 +259,16 @@ pub fn call(ctx: &Ctx, name: &str, a: &Value, client: Option<&str>) -> Result<St
                 statuses,
                 limit: a.get("limit").and_then(Value::as_u64).unwrap_or(20) as usize,
             };
-            format!("{}\n\n{}", context::PREAMBLE, context::hits_text(&search(&kb, &q)))
+            let pend = ctx.pending();
+            let pending_text = crate::pending::text(&crate::pending::matching(&pend, &q.text, q.scope.as_deref()));
+            format!("{}\n\n{}\n{pending_text}", context::PREAMBLE, context::hits_text(&search(&kb, &q)))
         }
         "check_problem" => crate::check::check(ctx, req(a, "description")?, s(a, "scope"))?,
         "context_for" => {
             let kb = ctx.kb()?;
             let attempts = ctx.repo().ok().and_then(|r| attempts::list(r).ok());
             let me = publish::login(ctx).ok();
-            context::for_scope(&kb, &scope_of(ctx, a), attempts.as_deref(), me.as_deref())
+            context::for_scope_with(&kb, &scope_of(ctx, a), attempts.as_deref(), me.as_deref(), &ctx.pending())
         }
         "get_finding" => {
             let kb = ctx.kb()?;

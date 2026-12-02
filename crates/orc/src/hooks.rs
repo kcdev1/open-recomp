@@ -71,7 +71,8 @@ pub fn session_start(agent: Option<String>, max_chars: Option<usize>) {
     };
     let attempts = ctx.repo().ok().and_then(|r| attempts::list(r).ok());
     let me = publish::login(&ctx).ok();
-    let text = context::for_scope(&kb, &ctx.project.default_scope, attempts.as_deref(), me.as_deref());
+    let text =
+        context::for_scope_with(&kb, &ctx.project.default_scope, attempts.as_deref(), me.as_deref(), &ctx.pending());
     let out = json!({
         "hookSpecificOutput": { "hookEventName": "SessionStart", "additionalContext": limit(text, max_chars) }
     });

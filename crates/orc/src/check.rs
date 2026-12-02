@@ -164,6 +164,8 @@ pub fn check(ctx: &Ctx, text: &str, scope_path: Option<&str>) -> Result<String> 
     let hits =
         search(&kb, &Query { text: text.into(), scope: scope_path.map(String::from), limit: 8, ..Default::default() });
     let _ = write!(out, "Related findings:\n{}\n", hits_text(&hits));
+    let pend = ctx.pending();
+    out.push_str(&crate::pending::text(&crate::pending::matching(&pend, text, scope_path)));
 
     out.push_str("What to do now:\n");
     if same.is_empty() && different.is_empty() {

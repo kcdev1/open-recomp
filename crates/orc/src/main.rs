@@ -7,6 +7,7 @@ mod dashboard;
 mod forge;
 mod hooks;
 mod mcp;
+mod pending;
 mod project;
 mod publish;
 mod requests;
@@ -381,7 +382,8 @@ fn run(cli: Cli) -> Result<()> {
             println!("knowledge base at {}", c.kb_root().display());
         }
         Cmd::Search { query, scope, status, limit } => {
-            let kb = ctx()?.kb()?;
+            let c = ctx()?;
+            let kb = c.kb()?;
             let statuses = status
                 .iter()
                 .map(|s| {
@@ -389,8 +391,11 @@ fn run(cli: Cli) -> Result<()> {
                         .map_err(|_| anyhow::anyhow!("unknown status {s}"))
                 })
                 .collect::<Result<Vec<_>>>()?;
-            let hits = search(&kb, &Query { text: query.join(" "), scope, statuses, limit });
+            let text = query.join(" ");
+            let hits = search(&kb, &Query { text: text.clone(), scope: scope.clone(), statuses, limit });
             print!("{}", context::hits_text(&hits));
+            let pend = c.pending();
+            print!("{}", pending::text(&pending::matching(&pend, &text, scope.as_deref())));
         }
         Cmd::Show { id } => {
             let kb = ctx()?.kb()?;

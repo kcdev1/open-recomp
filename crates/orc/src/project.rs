@@ -84,6 +84,7 @@ impl Ctx {
             std::fs::create_dir_all(clone.parent().expect("has parent"))?;
             let url = crate::forge::git_url(repo);
             git(None, &["clone", "--quiet", "--depth", "50", &url, &clone.to_string_lossy()])?;
+            crate::pending::fetch(repo, clone);
             return Ok(());
         }
         if !force && !is_stale(&clone.join(".git/FETCH_HEAD")) {
@@ -92,7 +93,16 @@ impl Ctx {
         git(Some(clone), &["fetch", "--quiet", "origin"])?;
         // The clone is orc's own: always mirror the default branch.
         git(Some(clone), &["reset", "--quiet", "--hard", "origin/HEAD"])?;
+        crate::pending::fetch(repo, clone);
         Ok(())
+    }
+
+    /// Findings waiting in open pull requests (see `pending`).
+    pub fn pending(&self) -> Vec<(u64, orc_kb::Finding)> {
+        match &self.mode {
+            Mode::GitHub { clone, .. } => crate::pending::load(clone),
+            Mode::Local { .. } => Vec::new(),
+        }
     }
 }
 

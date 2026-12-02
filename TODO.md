@@ -27,7 +27,7 @@
 - [x] Works with any MCP agent: context in MCP instructions, leases renewed by `orc mcp`;
       `orc init` writes config for OpenCode, Gemini CLI (hooks), Cursor and Copilot too
 - [ ] Session end: ask the agent to record an outcome for open attempts
-- [ ] Show unmerged finding PRs in search (labeled "pending")
+- [x] Findings in open PRs show in search, context and check_problem as "pending" (orc sync fetches PR heads)
 
 ## Milestone 2 - trust and moderation
 - [x] Roles: coordinators in policy, quarantine users/findings (kb/moderation.toml)
