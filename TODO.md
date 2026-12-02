@@ -55,7 +55,8 @@
 - [x] Finding details rendered as Markdown (no raw HTML, https links only, no images)
 - [x] Review page: needs-human PRs, game requests, disputed/suspect findings, attempt limits,
       expired attempts, recent merges to revert, moderation, contributor reputation
-- [ ] Test request queue for testers
+- [x] Test requests: orc test request/list/report/close, MCP request_test/list_tests/report_test,
+      results carry the tester's hardware; Tests page on the dashboard
 - [ ] Game metadata and cover art from an open game database (user upload already works
       as the fallback). Candidates to evaluate (check ToS/licensing,
       API keys, attribution, hotlink vs cache rules before picking):

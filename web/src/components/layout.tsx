@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Activity, Gamepad2, Lightbulb, Search, ShieldCheck, Wrench } from 'lucide-react'
+import { Activity, FlaskConical, Gamepad2, Lightbulb, Search, ShieldCheck, Wrench } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ago, hubOf, repoUrl, type Data } from '@/lib/data'
 import { LiveDot } from '@/components/common'
@@ -10,6 +10,7 @@ const NAV = [
   { key: 'live', href: '#/live', label: 'Live', icon: Activity },
   { key: 'attempts', href: '#/attempts', label: 'Attempts', icon: Wrench },
   { key: 'findings', href: '#/findings', label: 'Findings', icon: Lightbulb },
+  { key: 'tests', href: '#/tests', label: 'Tests', icon: FlaskConical },
   { key: 'review', href: '#/review', label: 'Review', icon: ShieldCheck },
 ]
 

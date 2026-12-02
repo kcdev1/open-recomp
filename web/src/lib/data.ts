@@ -46,13 +46,19 @@ export type Moderation = {
   repo: string; coordinators: string[]; quarantined_users: string[]; quarantined_findings: string[]
   max_active_attempts: number; trust: { auto_merge_after: number; min_reputation: number; max_new_findings_per_change: number }
 }
+export type TestResult = { author: string; date: string; url: string; result: 'pass' | 'fail' | 'partial'; hw?: Hw | null }
+export type TestRequest = {
+  repo: string; number: number; title: string; url: string; author: string; created_at: string; comments: number
+  meta: { scope: string; wants: { gpu_vendors?: string[]; os?: string[] }; finding?: string | null; attempt?: number | null; build?: string | null }
+  results: TestResult[]
+}
 export type ActivityEvent = { time: string; type: string; repo: string; who: string; text: string; target: { finding?: string; attempt?: number; url?: string; reason?: string } }
 export type Project = { repo: string; name: string; url?: string | null; findings: number; games: number }
 
 export type Data = {
   generated_at: string; hub?: string | null; projects: Project[]; games: Game[]; findings: Finding[]
   attempts: Attempt[]; closed_attempts: ClosedAttempt[]; problems: Problem[]; requests?: GameRequest[]; envs: Record<string, Hw>
-  people?: Person[]; pulls?: Pull[]; merged?: Pull[]; moderation?: Moderation[]
+  people?: Person[]; pulls?: Pull[]; merged?: Pull[]; moderation?: Moderation[]; tests?: TestRequest[]
   activity: ActivityEvent[]; warnings: string[]
 }
 

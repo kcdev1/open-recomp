@@ -98,6 +98,7 @@ pub fn build(root: &Path, hub_repo: Option<&str>, site: &Path, out: &Path, offli
         "people": d.people.into_values().collect::<Vec<_>>(),
         "moderation": d.moderation,
         "pulls": d.pulls,
+        "tests": d.tests,
         "merged": d.merged,
         "envs": d.envs,
         "activity": d.activity,
@@ -132,6 +133,7 @@ struct Data {
     requests: Vec<Value>,
     people: BTreeMap<String, Value>,
     pulls: Vec<Value>,
+    tests: Vec<Value>,
     merged: Vec<Value>,
     moderation: Vec<Value>,
     envs: Map<String, Value>,
@@ -332,6 +334,22 @@ impl Data {
                 .filter(|v| !v["merged_at"].is_null() && s(v, "body").contains("<!-- orc:"))
                 .map(pr),
         );
+
+        // Test requests and their results.
+        for t in crate::testreq::list(repo)? {
+            let results = crate::testreq::results(repo, t.number).unwrap_or_default();
+            self.event(&t.created_at, "test-requested", repo, &t.author, &t.title, json!({ "url": t.url }));
+            for r in &results {
+                let outcome = r["result"].as_str().unwrap_or_default();
+                let who = r["author"].as_str().unwrap_or_default();
+                let date = r["date"].as_str().unwrap_or_default();
+                self.event(date, &format!("test-{outcome}"), repo, who, &t.title, json!({ "url": r["url"] }));
+            }
+            let mut v = serde_json::to_value(&t)?;
+            v["repo"] = json!(repo);
+            v["results"] = json!(results);
+            self.tests.push(v);
+        }
 
         // Unapproved "Add a game" submissions, for the Unfiltered page.
         let reqs = forge::api(

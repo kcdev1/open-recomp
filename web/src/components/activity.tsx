@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDot, FlagTriangleRight, Lightbulb, MessageSquare, PlayCircle, ShieldAlert, XCircle, Trophy } from 'lucide-react'
+import { CheckCircle2, CircleDot, FlagTriangleRight, FlaskConical, Lightbulb, MessageSquare, PlayCircle, ShieldAlert, XCircle, Trophy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { eventKey, type ActivityEvent, type Data } from '@/lib/data'
 import { Avatar, EmptyState, ExtLink, ScopeLabel, TimeAgo, UserLink } from '@/components/common'
@@ -14,6 +14,10 @@ const KIND: Record<string, { icon: React.ElementType; color: string; verb: strin
   progress: { icon: CircleDot, color: 'text-info bg-info/12', verb: 'posted progress on' },
   outcome: { icon: Trophy, color: 'text-success bg-success/12', verb: 'reported the outcome of' },
   comment: { icon: MessageSquare, color: 'text-muted-foreground bg-muted', verb: 'commented on' },
+  'test-requested': { icon: FlaskConical, color: 'text-info bg-info/12', verb: 'asked for a test:' },
+  'test-pass': { icon: CheckCircle2, color: 'text-success bg-success/12', verb: 'tested (pass)' },
+  'test-fail': { icon: XCircle, color: 'text-danger bg-danger/12', verb: 'tested (fail)' },
+  'test-partial': { icon: FlaskConical, color: 'text-warning bg-warning/12', verb: 'tested (partial)' },
 }
 
 function scopeOf(e: ActivityEvent, data: Data) {
@@ -47,6 +51,7 @@ function Target({ e, data }: { e: ActivityEvent; data: Data }) {
       </ExtLink>
     )
   }
+  if (e.target.url) return <ExtLink href={e.target.url} className="font-medium text-foreground">{e.text.replace(/^\[test\]\s*/, '')}</ExtLink>
   return <span className="font-medium">{e.text}</span>
 }
 

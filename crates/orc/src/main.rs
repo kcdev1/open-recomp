@@ -12,6 +12,7 @@ mod project;
 mod publish;
 mod requests;
 mod state;
+mod testreq;
 
 use anyhow::{bail, Context, Result};
 use attempts::{OpenArgs, Outcome};
@@ -91,6 +92,9 @@ enum Cmd {
     /// Game catalog.
     #[command(subcommand)]
     Game(GameCmd),
+    /// Test requests: ask people with specific hardware to try something.
+    #[command(subcommand)]
+    Test(TestCmd),
     /// Build the dashboard data (data.json) and site.
     Dashboard {
         /// Output directory.
@@ -314,6 +318,58 @@ enum GameCmd {
 }
 
 #[derive(Subcommand)]
+enum TestCmd {
+    /// Ask for a test.
+    Request {
+        #[arg(long)]
+        scope: Option<String>,
+        /// One line: what should be tested.
+        #[arg(long)]
+        what: String,
+        #[arg(long)]
+        steps: String,
+        #[arg(long)]
+        expect: String,
+        /// Wanted GPU vendor (repeatable): nvidia, amd, intel, apple, ...
+        #[arg(long = "gpu")]
+        gpu_vendors: Vec<String>,
+        /// Wanted OS (repeatable): windows, linux, macos.
+        #[arg(long = "os")]
+        os: Vec<String>,
+        #[arg(long)]
+        finding: Option<String>,
+        #[arg(long)]
+        attempt: Option<u64>,
+        /// Commit, branch or release to test.
+        #[arg(long)]
+        build: Option<String>,
+    },
+    /// Open test requests, marking the ones that fit this machine.
+    List,
+    /// Report a result (your hardware profile is attached).
+    Report {
+        number: u64,
+        #[arg(long, value_enum)]
+        result: TestResultArg,
+        #[arg(long, default_value = "")]
+        notes: String,
+    },
+    /// Close your own test request.
+    Close {
+        number: u64,
+        #[arg(long)]
+        summary: String,
+    },
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum TestResultArg {
+    Pass,
+    Fail,
+    Partial,
+}
+
+#[derive(Subcommand)]
 enum HookCmd {
     /// Inject shared context (Claude Code and Codex SessionStart).
     SessionStart {
@@ -416,6 +472,7 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::Finding(f) => finding(f)?,
         Cmd::Attempt(a) => attempt(a)?,
         Cmd::Game(g) => game(g)?,
+        Cmd::Test(t) => test_cmd(t)?,
         Cmd::Dashboard { out, site, root, repo, offline } => {
             let root = root.unwrap_or(std::env::current_dir()?);
             let repo = match repo {
@@ -603,6 +660,48 @@ fn attempt(cmd: AttemptCmd) -> Result<()> {
         AttemptCmd::Note { number, text } => println!("{}", attempts::note(&repo, number, &text.join(" "))?),
         AttemptCmd::Close { number, outcome, summary, finding } => {
             attempts::close(&repo, number, &policy()?, outcome, &summary, &finding)?;
+            println!("#{number} closed");
+        }
+    }
+    Ok(())
+}
+
+fn test_cmd(cmd: TestCmd) -> Result<()> {
+    let c = ctx()?;
+    let repo = c.repo()?.to_string();
+    match cmd {
+        TestCmd::Request { scope, what, steps, expect, gpu_vendors, os, finding, attempt, build } => {
+            let scope = scope.unwrap_or_else(|| c.project.default_scope.clone());
+            let t = testreq::request(
+                &repo,
+                testreq::RequestArgs {
+                    scope: &scope,
+                    what: &what,
+                    steps: &steps,
+                    expect: &expect,
+                    gpu_vendors,
+                    os,
+                    finding,
+                    attempt,
+                    build,
+                },
+            )?;
+            println!("#{} {} (wants {})", t.number, t.url, t.meta.wants.label());
+        }
+        TestCmd::List => {
+            let mine = attempts::Hw::from_env(&Environment::collect());
+            print!("{}", testreq::list_text(&testreq::list(&repo)?, &mine));
+        }
+        TestCmd::Report { number, result, notes } => {
+            let outcome = match result {
+                TestResultArg::Pass => testreq::Outcome::Pass,
+                TestResultArg::Fail => testreq::Outcome::Fail,
+                TestResultArg::Partial => testreq::Outcome::Partial,
+            };
+            println!("{}", testreq::report(&repo, number, outcome, &notes, &Environment::collect())?);
+        }
+        TestCmd::Close { number, summary } => {
+            testreq::close(&repo, number, &summary)?;
             println!("#{number} closed");
         }
     }

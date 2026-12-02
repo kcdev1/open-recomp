@@ -209,6 +209,25 @@ fn tools() -> Vec<Value> {
                 "summary": { "type": "string" },
                 "findings": { "type": "array", "items": { "type": "string" } }
             }), &["number", "outcome", "summary"]),
+        tool("request_test", "Ask people with specific hardware to test something (e.g. a fix that might only work on NVIDIA).",
+            json!({
+                "scope": scope,
+                "what": { "type": "string", "description": "One line: what should be tested" },
+                "steps": { "type": "string" },
+                "expect": { "type": "string", "description": "What a pass looks like" },
+                "gpu_vendors": { "type": "array", "items": { "type": "string", "enum": ["nvidia","amd","intel","apple","qualcomm","arm"] } },
+                "os": { "type": "array", "items": { "type": "string", "enum": ["windows","linux","macos"] } },
+                "finding": { "type": "string" },
+                "attempt": { "type": "integer" },
+                "build": { "type": "string", "description": "Commit, branch or release to test" }
+            }), &["what", "steps", "expect"]),
+        tool("list_tests", "Open test requests; says which ones fit this machine's hardware.", json!({}), &[]),
+        tool("report_test", "Report a test result; this machine's hardware profile is attached.",
+            json!({
+                "number": { "type": "integer" },
+                "result": { "type": "string", "enum": ["pass", "fail", "partial"] },
+                "notes": { "type": "string" }
+            }), &["number", "result"]),
         tool("env", "This machine's hardware/software profile (attached automatically to findings).", json!({}), &[]),
     ]
 }
@@ -359,6 +378,34 @@ pub fn call(ctx: &Ctx, name: &str, a: &Value, client: Option<&str>) -> Result<St
                 &strings(a, "findings"),
             )?;
             "Closed.".into()
+        }
+        "request_test" => {
+            let scope = scope_of(ctx, a);
+            let t = crate::testreq::request(
+                ctx.repo()?,
+                crate::testreq::RequestArgs {
+                    scope: &scope,
+                    what: req(a, "what")?,
+                    steps: req(a, "steps")?,
+                    expect: req(a, "expect")?,
+                    gpu_vendors: strings(a, "gpu_vendors"),
+                    os: strings(a, "os"),
+                    finding: s(a, "finding").map(String::from),
+                    attempt: a.get("attempt").and_then(Value::as_u64),
+                    build: s(a, "build").map(String::from),
+                },
+            )?;
+            format!("Opened test request #{} ({}), wants {}.", t.number, t.url, t.meta.wants.label())
+        }
+        "list_tests" => {
+            let mine = crate::attempts::Hw::from_env(&orc_env::Environment::collect());
+            crate::testreq::list_text(&crate::testreq::list(ctx.repo()?)?, &mine)
+        }
+        "report_test" => {
+            let outcome: crate::testreq::Outcome =
+                serde_json::from_value(json!(req(a, "result")?)).context("bad result")?;
+            let notes = s(a, "notes").unwrap_or_default();
+            crate::testreq::report(ctx.repo()?, num(a, "number")?, outcome, notes, &orc_env::Environment::collect())?
         }
         "env" => {
             let e = orc_env::Environment::collect();

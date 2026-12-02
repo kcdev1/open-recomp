@@ -23,6 +23,7 @@ pub const LABELS: &[(&str, &str, &str)] = &[
     (LABEL_PROBLEM, "d29922", "A problem that attempts hang under"),
     (LABEL_EXPIRED, "6e7781", "Attempt whose lease ran out"),
     (LABEL_NEEDS_HUMAN, "cf222e", "Knowledge change that a maintainer has to review and merge"),
+    (crate::testreq::LABEL_TEST, "0e8a16", "Someone asks people with specific hardware to test something"),
     (
         crate::requests::LABEL_REQUEST,
         "a371f7",

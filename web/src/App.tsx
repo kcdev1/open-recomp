@@ -13,6 +13,7 @@ import { Findings } from '@/views/Findings'
 import { FindingView } from '@/views/FindingView'
 import { Unfiltered } from '@/views/Unfiltered'
 import { Review } from '@/views/Review'
+import { Tests } from '@/views/Tests'
 
 function Loading() {
   return (
@@ -31,7 +32,7 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [route.path])
 
   const p = route.path
-  const nav = p === '/live' ? 'live' : p === '/review' ? 'review' : p.startsWith('/attempts') ? 'attempts' : p.startsWith('/finding') ? 'findings' : 'games'
+  const nav = p === '/live' ? 'live' : p === '/review' ? 'review' : p === '/tests' ? 'tests' : p.startsWith('/attempts') ? 'attempts' : p.startsWith('/finding') ? 'findings' : 'games'
 
   let view: React.ReactNode
   if (!data) view = error ? <EmptyState title="Could not load data">The dashboard data is not available yet. Try again in a minute.</EmptyState> : <Loading />
@@ -39,6 +40,7 @@ export default function App() {
   else if (p === '/live') view = <Live data={data} fresh={fresh} />
   else if (p.startsWith('/game/')) view = <GameView data={data} route={route} fresh={fresh} scope={decodeURIComponent(p.slice(6))} />
   else if (p === '/review') view = <Review data={data} />
+  else if (p === '/tests') view = <Tests data={data} />
   else if (p === '/unfiltered') view = <Unfiltered data={data} />
   else if (p === '/attempts') view = <Attempts data={data} route={route} />
   else if (p === '/findings') view = <Findings data={data} route={route} />
