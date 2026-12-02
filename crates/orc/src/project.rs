@@ -9,11 +9,13 @@ use std::time::{Duration, SystemTime};
 /// How often reads refresh the managed clone.
 const SYNC_EVERY: Duration = Duration::from_secs(10 * 60);
 
+#[derive(Clone)]
 pub struct Ctx {
     pub project: Project,
     pub mode: Mode,
 }
 
+#[derive(Clone)]
 pub enum Mode {
     /// Knowledge base is a directory we read and write directly
     /// (no GitHub repo yet, or `ORC_KB_DIR` set). No attempts.

@@ -2,7 +2,11 @@
 //! Claude Code and Codex read AGENTS.md / CLAUDE.md; Claude Code starts the
 //! MCP server from .mcp.json and runs .claude/settings.json hooks; Codex does
 //! the same from .codex/config.toml and .codex/hooks.json once the person
-//! trusts the project. Existing files are merged, never overwritten.
+//! trusts the project. OpenCode (opencode.json), Gemini CLI
+//! (.gemini/settings.json, with hooks), Cursor (.cursor/mcp.json) and
+//! Copilot in VS Code (.mcp.json) get the MCP server too; agents without
+//! hooks still get the shared context and lease renewal from `orc mcp`
+//! itself. Existing files are merged, never overwritten.
 
 use anyhow::{Context, Result};
 use serde_json::{json, Value};
@@ -43,6 +47,67 @@ pub fn write(root: &Path) -> Result<()> {
     mcp_json(root)?;
     claude_settings(root)?;
     codex_files(root)?;
+    other_agents(root)?;
+    Ok(())
+}
+
+const GEMINI_HOOK_START: &str = "command -v orc >/dev/null 2>&1 && orc hook session-start --agent gemini-cli || true";
+const GEMINI_HOOK_TURN: &str = "command -v orc >/dev/null 2>&1 && orc hook stop --agent gemini-cli || true";
+
+/// Add `key -> value` under `path` in a JSON file unless it's already there.
+fn merge_json_server(file: &Path, path: &[&str], value: Value, label: &str) -> Result<()> {
+    let mut v = read_json(file)?;
+    let mut cur = &mut v;
+    for key in path {
+        if !cur[*key].is_object() {
+            cur[*key] = json!({});
+        }
+        cur = &mut cur[*key];
+    }
+    if cur["open-recomp"].is_object() {
+        println!("kept {label}");
+        return Ok(());
+    }
+    cur["open-recomp"] = value;
+    write_json(file, &v)?;
+    println!("added the open-recomp MCP server to {label}");
+    Ok(())
+}
+
+/// OpenCode, Gemini CLI and Cursor.
+pub fn other_agents(root: &Path) -> Result<()> {
+    // OpenCode: opencode.json "mcp.servers" (schema: https://opencode.ai/config.json).
+    if root.join("opencode.jsonc").exists() {
+        println!("opencode.jsonc exists: add {{\"mcp\": {{\"servers\": {{\"open-recomp\": {{\"type\": \"local\", \"command\": [\"orc\", \"mcp\"]}}}}}}}} to it by hand");
+    } else {
+        let p = root.join("opencode.json");
+        if !p.exists() {
+            write_json(&p, &json!({ "$schema": "https://opencode.ai/config.json" }))?;
+        }
+        merge_json_server(
+            &p,
+            &["mcp", "servers"],
+            json!({ "type": "local", "command": ["orc", "mcp"] }),
+            "opencode.json",
+        )?;
+    }
+    // Gemini CLI: MCP server plus SessionStart (context) and AfterAgent (lease renewal) hooks.
+    let g = root.join(".gemini/settings.json");
+    merge_json_server(&g, &["mcpServers"], json!({ "command": "orc", "args": ["mcp"] }), ".gemini/settings.json")?;
+    let mut v = read_json(&g)?;
+    let a = ensure_hook(&mut v, "SessionStart", GEMINI_HOOK_START);
+    let b = ensure_hook(&mut v, "AfterAgent", GEMINI_HOOK_TURN);
+    if a || b {
+        write_json(&g, &v)?;
+        println!("added open-recomp hooks to .gemini/settings.json");
+    }
+    // Cursor.
+    merge_json_server(
+        &root.join(".cursor/mcp.json"),
+        &["mcpServers"],
+        json!({ "command": "orc", "args": ["mcp"] }),
+        ".cursor/mcp.json",
+    )?;
     Ok(())
 }
 
@@ -129,7 +194,7 @@ fn mcp_json(root: &Path) -> Result<()> {
     if !v["mcpServers"].is_object() {
         v["mcpServers"] = json!({});
     }
-    v["mcpServers"]["open-recomp"] = json!({ "command": "orc", "args": ["mcp"] });
+    v["mcpServers"]["open-recomp"] = json!({ "type": "stdio", "command": "orc", "args": ["mcp"] });
     write_json(&p, &v)?;
     println!("added the open-recomp MCP server to .mcp.json");
     Ok(())
@@ -199,6 +264,14 @@ mod tests {
         assert_eq!(codex.matches("[mcp_servers.open-recomp]").count(), 1);
         let parsed: toml::Value = toml::from_str(&codex).unwrap();
         assert_eq!(parsed["mcp_servers"]["open-recomp"]["command"].as_str(), Some("orc"));
+        let oc: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("opencode.json")).unwrap()).unwrap();
+        assert_eq!(oc["mcp"]["servers"]["open-recomp"]["command"], json!(["orc", "mcp"]));
+        let gm: Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.join(".gemini/settings.json")).unwrap()).unwrap();
+        assert_eq!(gm["mcpServers"]["open-recomp"]["command"], "orc");
+        assert_eq!(gm["hooks"]["AfterAgent"].as_array().unwrap().len(), 1, "idempotent");
+        let cu: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".cursor/mcp.json")).unwrap()).unwrap();
+        assert_eq!(cu["mcpServers"]["open-recomp"]["args"], json!(["mcp"]));
         let ch: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".codex/hooks.json")).unwrap()).unwrap();
         assert!(ch["hooks"]["SessionStart"].to_string().contains("--agent codex"));
         let _ = std::fs::remove_dir_all(&dir);

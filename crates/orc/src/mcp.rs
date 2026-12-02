@@ -14,9 +14,45 @@ use std::io::{BufRead, Write};
 
 const PROTOCOL_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
 
+/// Context for agents without session hooks (OpenCode, Cursor, Copilot, ...):
+/// it goes into the instructions every MCP client receives on connect.
+const INSTRUCTIONS_MAX: usize = 3000;
+
+fn instructions(ctx: &Result<Ctx>) -> String {
+    let base = format!("{}\n{}", context::PREAMBLE, context::PROTOCOL);
+    let Ok(ctx) = ctx else { return base };
+    let Ok(kb) = ctx.kb() else { return base };
+    let attempts = ctx.repo().ok().and_then(|r| attempts::list(r).ok());
+    let me = publish::login(ctx).ok();
+    let text = context::for_scope(&kb, &ctx.project.default_scope, attempts.as_deref(), me.as_deref());
+    crate::hooks::limit(text, Some(INSTRUCTIONS_MAX))
+}
+
+/// While the agent's session is open, renew the leases of attempts this
+/// machine works on, so agents without hooks don't lose them.
+fn renew_in_background(ctx: Ctx) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_secs(10 * 60));
+        let Ok(repo) = ctx.repo() else { return };
+        let due = crate::state::LocalState::load().due(repo, chrono::Utc::now());
+        if due.is_empty() {
+            continue;
+        }
+        let policy = ctx.kb().map(|kb| kb.policy).unwrap_or_default();
+        for n in due {
+            if attempts::renew(repo, n, &policy, None).is_err() {
+                let _ = crate::state::LocalState::update(|s| s.untrack(repo, n));
+            }
+        }
+    });
+}
+
 pub fn serve() -> Result<()> {
     let cwd = std::env::current_dir()?;
     let ctx = Ctx::discover(&cwd);
+    if let Ok(c) = &ctx {
+        renew_in_background(c.clone());
+    }
     let mut client_name: Option<String> = None;
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout().lock();
@@ -38,13 +74,21 @@ pub fn serve() -> Result<()> {
         let result = match method {
             "initialize" => {
                 client_name = params["clientInfo"]["name"].as_str().map(String::from);
+                // Remember which agent this is, unless a session hook already recorded more.
+                let cwd_s = cwd.to_string_lossy().to_string();
+                let agent = crate::attempts::clean_ident(client_name.as_deref());
+                let _ = crate::state::LocalState::update(|s| {
+                    if s.session_for(&cwd_s).is_none() {
+                        s.record_session(&cwd_s, agent, None);
+                    }
+                });
                 let asked = params["protocolVersion"].as_str().unwrap_or_default();
                 let version = if PROTOCOL_VERSIONS.contains(&asked) { asked } else { PROTOCOL_VERSIONS[0] };
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": { "tools": {} },
                     "serverInfo": { "name": "open-recomp", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": format!("{}\n{}", context::PREAMBLE, context::PROTOCOL),
+                    "instructions": instructions(&ctx),
                 }))
             }
             "ping" => Ok(json!({})),

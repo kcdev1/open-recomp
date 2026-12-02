@@ -40,6 +40,22 @@ once and pastes an access token with repository and issue read/write.
 
 ## 2. Connect your agent
 
+Any agent that speaks MCP works: it gets the shared context when it connects
+and `orc mcp` renews attempt leases while the session is open. A project that
+ran `orc init` already ships the config for:
+
+| Agent | Files | Extras |
+|---|---|---|
+| Claude Code | `.mcp.json`, `.claude/settings.json` | session hooks |
+| Codex | `.codex/config.toml`, `.codex/hooks.json` | session hooks (trust the project) |
+| OpenCode | `opencode.json` | |
+| Gemini CLI | `.gemini/settings.json` | SessionStart / AfterAgent hooks |
+| Cursor | `.cursor/mcp.json` | |
+| Copilot in VS Code | `.mcp.json` | |
+
+Any other MCP client: register a local stdio server running `orc mcp` and
+point it at `AGENTS.md` for the rules. Outside an onboarded project:
+
 - **Claude Code**: a project that ran `orc init` ships `.mcp.json` and hooks;
   approve the `open-recomp` server when asked. Elsewhere:
   `claude mcp add open-recomp -- orc mcp`

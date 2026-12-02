@@ -24,6 +24,8 @@
 - [ ] Live test of a finding PR from a fork (needs a second account without push access)
 - [x] Codex hooks and project MCP config (.codex/), agent + model recorded on attempts
 - [x] Prebuilt `orc` release binaries (release workflow; scripts/install.sh, install.ps1)
+- [x] Works with any MCP agent: context in MCP instructions, leases renewed by `orc mcp`;
+      `orc init` writes config for OpenCode, Gemini CLI (hooks), Cursor and Copilot too
 - [ ] Session end: ask the agent to record an outcome for open attempts
 - [ ] Show unmerged finding PRs in search (labeled "pending")
 

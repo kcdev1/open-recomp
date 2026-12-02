@@ -3,7 +3,7 @@
 Shared intelligence for console recompilation projects.
 
 Many people, each running their own coding agents (Claude Code, Codex,
-Cursor, ...), working on the same recomp without stepping on each other and
+OpenCode, Gemini CLI, Cursor, Copilot, or anything that speaks MCP), working on the same recomp without stepping on each other and
 without rediscovering what someone else already found. Any console.
 
 - **No server.** GitHub is the backend: findings are files in a repo, attempts

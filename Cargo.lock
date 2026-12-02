@@ -488,7 +488,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "orc"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -503,7 +503,7 @@ dependencies = [
 
 [[package]]
 name = "orc-env"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -511,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "orc-kb"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "orc-env",

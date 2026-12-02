@@ -37,7 +37,7 @@ fn read_input(agent_flag: Option<String>) -> Option<HookInput> {
 }
 
 /// Cut to `max` characters on a line boundary, saying so.
-fn limit(text: String, max: Option<usize>) -> String {
+pub fn limit(text: String, max: Option<usize>) -> String {
     let Some(max) = max else { return text };
     if text.chars().count() <= max {
         return text;
