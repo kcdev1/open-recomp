@@ -112,6 +112,9 @@ fn check_game(path: &str, g: &crate::Game, r: &mut Report) {
     if let Some(t) = &g.title {
         len(r, path, "title", t, 1, 80);
     }
+    if g.support.keys().any(|t| !crate::game::TARGETS.contains(&t.as_str())) {
+        r.err(at("support keys must be among windows, linux, macos, android, web"));
+    }
     if g.targets.iter().any(|t| !crate::game::TARGETS.contains(&t.as_str())) {
         r.err(at("targets must be among windows, linux, macos, android, web"));
     }
@@ -182,6 +185,11 @@ fn check_finding(kb: &Kb, path: &str, f: &Finding, r: &mut Report) {
         len(r, path, "retracted_reason", reason, 3, MAX_SHORT);
     }
     env_ref(kb, r, path, f.env.as_deref());
+    if f.applies_to.os.iter().any(|o| !crate::finding::OSES.contains(&o.as_str()))
+        || f.applies_to.gpu.iter().any(|g| !crate::finding::GPU_VENDORS.contains(&g.as_str()))
+    {
+        r.err(at("applies_to: os must be windows/linux/macos/android, gpu nvidia/amd/intel/apple/qualcomm/arm"));
+    }
     if f.pins.len() > 20 {
         r.err(at("at most 20 pins"));
     }
@@ -380,7 +388,11 @@ fn changed_finding(path: &str, old: &Finding, new: &Finding, pr_author: Option<&
     }
 
     // Content edits: only the author, only while still proposed.
-    if content(old) != content(new) || old.pins != new.pins || old.code_repo != new.code_repo {
+    if content(old) != content(new)
+        || old.pins != new.pins
+        || old.code_repo != new.code_repo
+        || old.applies_to != new.applies_to
+    {
         if old.status != Status::Proposed {
             r.human(at("content edited after it left proposed"));
         } else if !by_author && pr_author.is_some() {
@@ -579,6 +591,7 @@ mod tests {
             cover: Some("https://example.com/c.png".into()),
             tags: vec!["action".into()],
             description: None,
+            support: Default::default(),
         };
         src.put(&g.path(), &g.render());
         let kb = Kb::load(&src);

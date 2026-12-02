@@ -38,6 +38,48 @@ pub struct Game {
     pub tags: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// Current state per PC platform, e.g. windows = "works", linux = "planned".
+    /// Platforms listed in `targets` but not here count as "works".
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub support: std::collections::BTreeMap<String, Support>,
+}
+
+/// How well a recomp runs on a PC platform right now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Support {
+    Works,
+    Partial,
+    Broken,
+    Planned,
+}
+
+impl std::str::FromStr for Support {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        serde_json::from_value(serde_json::Value::String(s.to_lowercase()))
+            .map_err(|_| format!("unknown support {s:?} (works, partial, broken, planned)"))
+    }
+}
+
+impl Game {
+    /// Effective support per platform (`support`, plus `targets` as works).
+    pub fn support_map(&self) -> std::collections::BTreeMap<String, Support> {
+        let mut m = self.support.clone();
+        for t in &self.targets {
+            m.entry(t.clone()).or_insert(Support::Works);
+        }
+        m
+    }
+
+    /// Platforms it runs on today (works or partial).
+    pub fn runs_on(&self) -> Vec<String> {
+        self.support_map()
+            .into_iter()
+            .filter(|(_, s)| matches!(s, Support::Works | Support::Partial))
+            .map(|(k, _)| k)
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -118,6 +160,7 @@ mod tests {
             cover: Some("kb/games/covers/x360-4d5307e6.png".into()),
             tags: vec!["racing".into()],
             description: None,
+            support: [("macos".to_string(), Support::Planned)].into_iter().collect(),
         }
     }
 
@@ -127,6 +170,17 @@ mod tests {
         assert_eq!(toml::from_str::<Game>(&g.render()).unwrap(), g);
         assert_eq!(g.scope(), "platform/x360/game/4d5307e6");
         assert_eq!(g.path(), "kb/games/x360-4d5307e6.toml");
+    }
+
+    #[test]
+    fn support() {
+        let g = sample();
+        let m = g.support_map();
+        assert_eq!(m["windows"], Support::Works);
+        assert_eq!(m["macos"], Support::Planned);
+        assert_eq!(g.runs_on(), vec!["linux", "windows"]);
+        assert_eq!(toml::from_str::<Game>(&g.render()).unwrap(), g);
+        assert!(g.render().contains("[support]\nmacos = \"planned\""));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { ChevronLeft, ChevronRight, Flame, Gamepad2, Search, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { hubOf, matches, platColor, platName, STATUS_LABEL, STATUS_ORDER, type Data } from '@/lib/data'
+import { hubOf, matches, PC_LABEL, platColor, platName, runsOn, STATUS_LABEL, STATUS_ORDER, type Data } from '@/lib/data'
 import { trending, type Trend } from '@/lib/trending'
 import { withParam, type Route } from '@/lib/router'
 import { Avatar, EmptyState, LiveDot, ScopeLabel } from '@/components/common'
@@ -85,6 +85,7 @@ export function Home({ data, route }: { data: Data; route: Route }) {
   const plat = route.params.get('p') ?? ''
   const st = route.params.get('s') ?? ''
   const sort = route.params.get('sort') ?? 'trending'
+  const pc = route.params.get('pc') ?? ''
   const games = gameStats(data)
   const trends = trending(data)
   const consoles = [...new Set(games.map((g) => g.platform))].sort((a, b) => platName(a).localeCompare(platName(b)))
@@ -97,7 +98,7 @@ export function Home({ data, route }: { data: Data; route: Route }) {
 
   const t = (s: string) => trends.get(s)
   const shown = games
-    .filter((g) => (!plat || g.platform === plat) && (!st || g.status === st))
+    .filter((g) => (!plat || g.platform === plat) && (!st || g.status === st) && (!pc || runsOn(g).includes(pc)))
     .filter((g) => matches(q, g.name, g.title, g.id, g.platform, platName(g.platform), (g.tags ?? []).join(' '), (g.targets ?? []).join(' ')))
     .sort((a, b) => {
       if (sort === 'az') return (a.title || a.name).localeCompare(b.title || b.name)
@@ -196,6 +197,12 @@ export function Home({ data, route }: { data: Data; route: Route }) {
                 ))}
               </div>
             )}
+            <div className="flex flex-wrap gap-1.5">
+              <Button variant="chip" data-on={!pc} onClick={() => withParam(route, 'pc', null)}>Runs anywhere</Button>
+              {['windows', 'linux', 'macos'].map((k) => (
+                <Button key={k} variant="chip" data-on={pc === k} onClick={() => withParam(route, 'pc', pc === k ? null : k)}>Runs on {PC_LABEL[k]}</Button>
+              ))}
+            </div>
             <div className="flex flex-wrap gap-1.5">
               <Button variant="chip" data-on={!st} onClick={() => withParam(route, 's', null)}>Any status</Button>
               {STATUS_ORDER.map((s) => (

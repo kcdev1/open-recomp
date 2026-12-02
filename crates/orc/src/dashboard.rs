@@ -210,7 +210,7 @@ impl Data {
                 "evidence": f.evidence, "suspect": suspects.contains(&f.id),
                 "reproductions": f.reproductions, "disputes": f.disputes,
                 "retracted_reason": f.retracted_reason,
-                "pins": f.pins, "code_changed": stale.get(&f.id),
+                "pins": f.pins, "code_changed": stale.get(&f.id), "applies_to": f.applies_to,
                 "body": truncate(&f.body, MAX_BODY), "url": blob(&path),
             }));
             self.event(&f.created, "finding", &repo, &f.author.github, &f.subject, json!({ "finding": f.id }));
@@ -234,6 +234,7 @@ impl Data {
             v["scope"] = json!(g.scope());
             v["repo"] = json!(repo);
             v["cover"] = json!(cover);
+            v["support_map"] = json!(g.support_map());
             self.games.push(v);
         }
 

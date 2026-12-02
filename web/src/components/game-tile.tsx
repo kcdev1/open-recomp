@@ -1,6 +1,7 @@
 import { Apple, ArrowDown, ArrowUp, Globe, Smartphone, Terminal, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { platColor, platName, type Game } from '@/lib/data'
+import { onlyLabel, platColor, platName, supportOf, type Game, type SupportState } from '@/lib/data'
+import { Badge } from '@/components/ui/badge'
 import type { Trend } from '@/lib/trending'
 import { Cover } from '@/components/common'
 import { Tooltip } from '@/components/ui/tooltip'
@@ -21,18 +22,51 @@ const TARGET: Record<string, { label: string; icon: React.ElementType }> = {
   web: { label: 'Browser', icon: Globe },
 }
 
-export function Targets({ targets, className }: { targets?: string[]; className?: string }) {
-  const list = (targets ?? []).filter((t) => TARGET[t])
+const STATE_LOOK: Record<SupportState, { cls: string; word: string }> = {
+  works: { cls: '', word: 'works' },
+  partial: { cls: 'text-amber-300', word: 'partial' },
+  broken: { cls: 'text-rose-400', word: 'broken right now' },
+  planned: { cls: 'opacity-40', word: 'planned' },
+}
+
+/** Platform icons with their current state (works, partial, broken, planned). */
+export function Targets({ game, className }: { game: Game; className?: string }) {
+  const list = supportOf(game).filter(([t]) => TARGET[t])
   if (!list.length) return null
   return (
-    <Tooltip content={`Runs on ${list.map((t) => TARGET[t].label).join(', ')}`}>
+    <Tooltip content={list.map(([t, s]) => `${TARGET[t].label}: ${STATE_LOOK[s].word}`).join(' \u00b7 ')}>
       <span className={cn('inline-flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-1 text-white backdrop-blur', className)}>
-        {list.map((t) => {
+        {list.map(([t, s]) => {
           const Icon = TARGET[t].icon
-          return <Icon key={t} className="size-3" />
+          return (
+            <span key={t} className={cn('relative inline-flex', STATE_LOOK[s].cls)}>
+              <Icon className="size-3" />
+              {s === 'partial' && <span className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-amber-400" />}
+              {s === 'broken' && <span className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-rose-500" />}
+            </span>
+          )
         })}
       </span>
     </Tooltip>
+  )
+}
+
+/** Row of platform states for the game page. */
+export function SupportRow({ game }: { game: Game }) {
+  const list = supportOf(game).filter(([t]) => TARGET[t])
+  if (!list.length) return null
+  const tone = { works: 'success', partial: 'warning', broken: 'danger', planned: 'neutral' } as const
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {list.map(([t, s]) => {
+        const Icon = TARGET[t].icon
+        return (
+          <Badge key={t} tone={tone[s]} className="gap-1.5 py-1">
+            <Icon className="size-3" /> {TARGET[t].label}: {STATE_LOOK[s].word}
+          </Badge>
+        )
+      })}
+    </span>
   )
 }
 
@@ -100,7 +134,7 @@ export function GameTile({ g, trend, showRank, className }: { g: TileGame; trend
             {showRank && trend?.rank ? <RankBadge rank={trend.rank} /> : null}
             {chip && <TrendChip t={chip} />}
           </div>
-          <Targets targets={g.targets} />
+          <Targets game={g} />
         </div>
 
         <div className="absolute inset-x-2 bottom-2 flex items-center gap-1.5">
@@ -120,7 +154,10 @@ export function GameTile({ g, trend, showRank, className }: { g: TileGame; trend
       <div className="mt-2.5 space-y-0.5 text-center">
         <div className="truncate text-sm font-semibold">{title}</div>
         {g.title && <div className="truncate text-xs text-muted-foreground">{g.name}</div>}
-        <ConsoleLabel platform={g.platform} className="justify-center text-xs text-muted-foreground" />
+        <div className="flex items-center justify-center gap-1.5">
+          <ConsoleLabel platform={g.platform} className="text-xs text-muted-foreground" />
+          {onlyLabel(g) && <span className="rounded bg-muted px-1 text-[10px] font-medium text-muted-foreground">{onlyLabel(g)}</span>}
+        </div>
       </div>
     </a>
   )

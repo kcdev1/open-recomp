@@ -200,6 +200,8 @@ enum Cmd {
     Hook(HookCmd),
 }
 
+// Parsed once at startup; variant size does not matter.
+#[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 enum FindingCmd {
     /// Propose a new finding.
@@ -231,6 +233,12 @@ enum FindingCmd {
         /// so the finding gets flagged when the file changes.
         #[arg(long = "pin")]
         files: Vec<String>,
+        /// Only applies on this OS (repeatable): windows, linux, macos, android.
+        #[arg(long = "os")]
+        only_os: Vec<String>,
+        /// Only applies with this GPU vendor (repeatable): nvidia, amd, intel, apple, ...
+        #[arg(long = "gpu")]
+        only_gpu: Vec<String>,
     },
     /// Record a reproduction of someone else's finding.
     Reproduce {
@@ -342,6 +350,10 @@ enum GameCmd {
         /// Don't look up box art on libretro-thumbnails when no cover is given.
         #[arg(long)]
         no_cover_lookup: bool,
+        /// Current state on a platform, repeatable: windows=works, linux=partial, macos=planned
+        /// (works, partial, broken, planned). --target X is the same as X=works.
+        #[arg(long = "support")]
+        support: Vec<String>,
         #[arg(long = "tag")]
         tags: Vec<String>,
         #[arg(long)]
@@ -730,6 +742,8 @@ fn finding(cmd: FindingCmd) -> Result<()> {
             agent,
             model,
             files,
+            only_os,
+            only_gpu,
         } => publish::propose(
             &c,
             publish::NewFinding {
@@ -744,6 +758,10 @@ fn finding(cmd: FindingCmd) -> Result<()> {
                 agent: Some(agent),
                 model,
                 files,
+                applies_to: orc_kb::AppliesTo {
+                    os: only_os.iter().map(|x| x.to_ascii_lowercase()).collect(),
+                    gpu: only_gpu.iter().map(|x| x.to_ascii_lowercase()).collect(),
+                },
             },
         )?,
         FindingCmd::Reproduce { id, failed, notes, evidence } => {
@@ -904,9 +922,21 @@ fn game(cmd: GameCmd) -> Result<()> {
             mut cover,
             cover_file,
             no_cover_lookup,
+            support,
             tags,
             description,
         } => {
+            let support = support
+                .iter()
+                .map(|kv| {
+                    let (k, v) =
+                        kv.split_once('=').with_context(|| format!("--support {kv:?} must be platform=state"))?;
+                    Ok((
+                        k.trim().to_ascii_lowercase(),
+                        v.trim().parse::<orc_kb::Support>().map_err(anyhow::Error::msg)?,
+                    ))
+                })
+                .collect::<Result<std::collections::BTreeMap<_, _>>>()?;
             if cover.is_none() && cover_file.is_none() && !no_cover_lookup {
                 match covers::best(&platform, &name) {
                     Some(c) => {
@@ -931,6 +961,7 @@ fn game(cmd: GameCmd) -> Result<()> {
                 targets,
                 tags,
                 description,
+                support,
             };
             let (location, needs_human) = publish::save_game(&c, g, cover_file.as_deref())?;
             println!("{location}");

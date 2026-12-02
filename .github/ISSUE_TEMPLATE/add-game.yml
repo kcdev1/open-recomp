@@ -78,16 +78,57 @@ body:
         - Complete (complete)
     validations:
       required: true
-  - type: checkboxes
-    id: targets
+  - type: dropdown
+    id: status_windows
     attributes:
-      label: Runs on
+      label: Windows status
+      description: How well does the recomp run here right now?
       options:
-        - label: Windows
-        - label: Linux
-        - label: macOS
-        - label: Android
-        - label: Browser
+        - Not supported (none)
+        - Works (works)
+        - Partial, runs with problems (partial)
+        - Broken right now (broken)
+        - Planned (planned)
+  - type: dropdown
+    id: status_linux
+    attributes:
+      label: Linux status
+      options:
+        - Not supported (none)
+        - Works (works)
+        - Partial, runs with problems (partial)
+        - Broken right now (broken)
+        - Planned (planned)
+  - type: dropdown
+    id: status_macos
+    attributes:
+      label: macOS status
+      options:
+        - Not supported (none)
+        - Works (works)
+        - Partial, runs with problems (partial)
+        - Broken right now (broken)
+        - Planned (planned)
+  - type: dropdown
+    id: status_android
+    attributes:
+      label: Android status
+      options:
+        - Not supported (none)
+        - Works (works)
+        - Partial, runs with problems (partial)
+        - Broken right now (broken)
+        - Planned (planned)
+  - type: dropdown
+    id: status_web
+    attributes:
+      label: Browser status
+      options:
+        - Not supported (none)
+        - Works (works)
+        - Partial, runs with problems (partial)
+        - Broken right now (broken)
+        - Planned (planned)
   - type: input
     id: repo
     attributes:

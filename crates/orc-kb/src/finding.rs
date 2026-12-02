@@ -28,6 +28,9 @@ pub struct Finding {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code_repo: Option<String>,
     pub author: Author,
+    /// Setups this finding applies to; absent means all.
+    #[serde(default, skip_serializing_if = "AppliesTo::is_empty")]
+    pub applies_to: AppliesTo,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub evidence: Vec<Evidence>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -41,6 +44,41 @@ pub struct Finding {
     /// Markdown after the front matter.
     #[serde(skip)]
     pub body: String,
+}
+
+/// OSes and GPU vendors a finding is limited to (empty lists mean any).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppliesTo {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub os: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gpu: Vec<String>,
+}
+
+pub const OSES: &[&str] = &["windows", "linux", "macos", "android"];
+pub const GPU_VENDORS: &[&str] = &["nvidia", "amd", "intel", "apple", "qualcomm", "arm"];
+
+impl AppliesTo {
+    pub fn is_empty(&self) -> bool {
+        self.os.is_empty() && self.gpu.is_empty()
+    }
+
+    /// Does a machine (os, gpu vendors) fall inside?
+    pub fn fits(&self, os: &str, gpus: &[String]) -> bool {
+        (self.os.is_empty() || self.os.iter().any(|o| o == os))
+            && (self.gpu.is_empty() || self.gpu.iter().any(|g| gpus.contains(g)))
+    }
+
+    /// "linux only", "amd on windows", ...
+    pub fn label(&self) -> String {
+        match (self.os.is_empty(), self.gpu.is_empty()) {
+            (true, true) => "any setup".into(),
+            (false, true) => format!("{} only", self.os.join("/")),
+            (true, false) => format!("{} GPUs only", self.gpu.join("/")),
+            (false, false) => format!("{} on {} only", self.gpu.join("/"), self.os.join("/")),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -223,7 +261,8 @@ impl Finding {
 
     /// One line for listings: `F-xxxx [verified] scope: subject - claim`.
     pub fn one_line(&self) -> String {
-        format!("{} [{}] {}: {} - {}", self.id, self.status, self.scope, self.subject, self.claim)
+        let limit = if self.applies_to.is_empty() { String::new() } else { format!(" [{}]", self.applies_to.label()) };
+        format!("{} [{}]{limit} {}: {} - {}", self.id, self.status, self.scope, self.subject, self.claim)
     }
 }
 
@@ -266,6 +305,7 @@ pub(crate) mod tests {
             retracted_reason: None,
             code_repo: None,
             author: Author { github: "alice".into(), agent: Some("claude-code".into()), model: None },
+            applies_to: AppliesTo { os: vec!["linux".into()], gpu: vec!["amd".into()] },
             evidence: vec![Evidence { kind: EvidenceKind::Commit, reference: "xenonrecomp@abc123".into() }],
             reproductions: vec![],
             disputes: vec![],

@@ -100,6 +100,22 @@ pub fn game_from_form(f: &BTreeMap<String, String>) -> Result<Game, Vec<String>>
                 .collect()
         })
         .unwrap_or_default();
+    // Per-OS dropdowns ("Works (works)"); "Not supported" or empty means unlisted.
+    let mut support = std::collections::BTreeMap::new();
+    for (label, key) in
+        [("Windows", "windows"), ("Linux", "linux"), ("macOS", "macos"), ("Android", "android"), ("Browser", "web")]
+    {
+        if let Some(v) = get(&format!("{label} status")).and_then(|v| slug_in_parens(&v)) {
+            if v != "none" {
+                match v.parse::<orc_kb::Support>() {
+                    Ok(st) => {
+                        support.insert(key.to_string(), st);
+                    }
+                    Err(e) => errs.push(e),
+                }
+            }
+        }
+    }
     let cover = get("Cover image").and_then(|c| first_https(&c));
     let year = match get("Year") {
         Some(y) => match y.parse::<u16>() {
@@ -124,6 +140,7 @@ pub fn game_from_form(f: &BTreeMap<String, String>) -> Result<Game, Vec<String>>
         targets,
         tags: vec![],
         description: get("Description"),
+        support,
     };
     errs.extend(orc_kb::validate::game_errors(&game));
     if errs.is_empty() {
@@ -151,6 +168,21 @@ mod tests {
         assert_eq!(g.cover.as_deref(), Some("https://github.com/user-attachments/assets/abc-123"));
         assert_eq!(g.year, Some(1998));
         assert_eq!(g.description, None);
+    }
+
+    #[test]
+    fn per_platform_status() {
+        let body = BODY.replace(
+            "### Recomp repository",
+            "### Windows status\n\nWorks (works)\n\n### Linux status\n\nPartial, runs with problems (partial)\n\n### macOS status\n\nPlanned (planned)\n\n### Android status\n\nNot supported (none)\n\n### Recomp repository",
+        );
+        let g = game_from_form(&parse_form(&body)).unwrap();
+        assert_eq!(g.support.get("linux"), Some(&orc_kb::Support::Partial));
+        assert_eq!(g.support.get("macos"), Some(&orc_kb::Support::Planned));
+        assert!(!g.support.contains_key("android"));
+        // Old submissions with "Runs on" checkboxes still count as works.
+        assert_eq!(g.support_map().get("windows"), Some(&orc_kb::Support::Works));
+        assert_eq!(g.runs_on(), vec!["linux", "windows"]);
     }
 
     #[test]

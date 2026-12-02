@@ -21,8 +21,10 @@ pub mod text;
 pub mod validate;
 
 pub use config::{Moderation, Policy, Project};
-pub use finding::{Author, Dispute, Evidence, EvidenceKind, Finding, Kind, Pin, ReproResult, Reproduction, Status};
-pub use game::{Game, GameStatus, GAMES_DIR};
+pub use finding::{
+    AppliesTo, Author, Dispute, Evidence, EvidenceKind, Finding, Kind, Pin, ReproResult, Reproduction, Status,
+};
+pub use game::{Game, GameStatus, Support, GAMES_DIR};
 pub use source::{FileSource, FsSource, GitSource};
 
 use std::collections::{BTreeMap, BTreeSet};

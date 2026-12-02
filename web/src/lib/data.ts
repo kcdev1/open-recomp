@@ -15,6 +15,7 @@ export type Finding = {
   attempt?: number | null; depends_on: string[]; evidence: Evidence[]; suspect: boolean
   reproductions: Reproduction[]; disputes: Dispute[]; retracted_reason?: string | null; body: string; url?: string | null
   pins?: { path: string; commit: string }[]; code_changed?: string[] | null
+  applies_to?: { os?: string[]; gpu?: string[] } | null
 }
 
 export type Attempt = {
@@ -30,7 +31,22 @@ export type Game = {
   name: string; title?: string | null; platform: string; id: string; status: string; region?: string; year?: number
   repos?: string[]; cover?: string | null; targets?: string[]; tags?: string[]; description?: string
   scope: string; repo: string; added?: string | null
+  support?: Record<string, SupportState>; support_map?: Record<string, SupportState>
 }
+
+export type SupportState = 'works' | 'partial' | 'broken' | 'planned'
+export const PC_LABEL: Record<string, string> = { windows: 'Windows', linux: 'Linux', macos: 'macOS', android: 'Android', web: 'Browser' }
+const PC_ORDER = ['windows', 'linux', 'macos', 'android', 'web']
+
+/** Per-platform state: `support`, with legacy `targets` counting as works. */
+export function supportOf(g: Game): [string, SupportState][] {
+  const m: Record<string, SupportState> = { ...(g.support_map ?? g.support ?? {}) }
+  for (const t of g.targets ?? []) if (!m[t]) m[t] = 'works'
+  return Object.entries(m).filter(([k]) => PC_ORDER.includes(k)).sort((a, b) => PC_ORDER.indexOf(a[0]) - PC_ORDER.indexOf(b[0]))
+}
+export const runsOn = (g: Game) => supportOf(g).filter(([, s]) => s === 'works' || s === 'partial').map(([k]) => k)
+/** "Windows only" when exactly one platform works today. */
+export const onlyLabel = (g: Game) => { const r = runsOn(g); return r.length === 1 ? `${PC_LABEL[r[0]] ?? r[0]} only` : null }
 export type GameRequest = {
   repo: string; number: number; url: string; title: string; author: string; created_at: string; comments: number
   game: Game | null; errors: string[]; name?: string | null; console?: string | null
@@ -137,6 +153,15 @@ export const setPeopleHost = (hub: string) => { peopleHost = repoParts(hub).host
 export const userUrl = (login: string) => `${base(peopleHost)}/${login}`
 export const avatarUrl = (login: string, size: number) =>
   peopleHost === 'github.com' ? `https://github.com/${login}.png?size=${size}` : `${base(peopleHost)}/user/avatar/${login}/${size}`
+
+/** "linux only", "amd on windows only", or null when a finding applies everywhere. */
+export function appliesLabel(a?: { os?: string[]; gpu?: string[] } | null): string | null {
+  const os = (a?.os ?? []).map((o) => PC_LABEL[o] ?? o)
+  const gpu = (a?.gpu ?? []).map((g) => g.toUpperCase())
+  if (!os.length && !gpu.length) return null
+  if (os.length && gpu.length) return `${gpu.join('/')} on ${os.join('/')} only`
+  return `${(os.length ? os : gpu.map((g) => `${g} GPUs`)).join('/')} only`
+}
 
 export const isLogin = (s: string) => /^[A-Za-z0-9-]{1,39}$/.test(s)
 

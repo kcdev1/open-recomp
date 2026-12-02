@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { gameStats } from './Games'
-import { ConsoleLabel, Targets } from '@/components/game-tile'
+import { ConsoleLabel, SupportRow } from '@/components/game-tile'
 import { ContributeDialog } from '@/components/dialogs'
 
 type Row = { reported: number; reproduced: number; not: number; active: number }
@@ -109,7 +109,7 @@ export function GameView({ data, route, scope, fresh }: { data: Data; route: Rou
             {g.title && <p className="text-lg text-muted-foreground">{g.name}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <GameStatus status={g.status} />
-              <Targets targets={g.targets} className="bg-muted text-foreground backdrop-blur-none" />
+              <SupportRow game={g} />
               {(g.tags ?? []).map((t) => <Badge key={t}>{t}</Badge>)}
             </div>
             {g.description && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{g.description}</p>}

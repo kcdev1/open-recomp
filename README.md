@@ -55,7 +55,8 @@ prompt to paste into your agent). A maintainer approves it by adding the
 `approved` label; until then it shows under Unfiltered. With orc:
 
 ```bash
-orc game add --platform x360 --id 4D5307E6 --name "Game name" --status in-progress --cover-file cover.png
+orc game add --platform x360 --id 4D5307E6 --name "Game name" --status in-progress \
+  --support windows=works --support linux=partial --support macos=planned --cover-file cover.png
 ```
 
 Opens a pull request adding `kb/games/x360-4d5307e6.toml` (and the cover); a

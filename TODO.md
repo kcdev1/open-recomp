@@ -48,6 +48,8 @@
       activity feed, being-worked-on-now, games browser with search and console filter,
       game pages (attempts, findings, hardware matrix, activity), attempts, findings
 - [x] Game catalog (kb/games/*.toml, `orc game add`, covers uploaded or https URL)
+- [x] Per-platform support on games (works/partial/broken/planned; "Windows only" badges, Runs on
+      filter) and applies-to OS/GPU on findings (shown everywhere; check_problem flags other setups)
 - [x] Registry of other projects' knowledge repos (registry.toml)
 - [x] Games as the home page: trending chart (rank, movement), all-games grid, filters
 - [x] Add your game: issue form, agent prompt, approve-by-label Action; Unfiltered page

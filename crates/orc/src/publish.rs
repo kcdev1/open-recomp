@@ -29,6 +29,8 @@ pub struct NewFinding {
     pub model: Option<String>,
     /// Files (in the project's checkout) the finding is about; pinned to HEAD.
     pub files: Vec<String>,
+    /// Limit to these setups (empty: applies everywhere).
+    pub applies_to: orc_kb::AppliesTo,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -91,6 +93,7 @@ pub fn propose(ctx: &Ctx, nf: NewFinding) -> Result<Published> {
         retracted_reason: None,
         code_repo,
         author: Author { github: who.clone(), agent: nf.agent, model: nf.model },
+        applies_to: nf.applies_to,
         evidence: nf.evidence,
         reproductions: vec![],
         disputes: vec![],

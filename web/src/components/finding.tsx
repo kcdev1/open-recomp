@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCheck } from 'lucide-react'
-import type { Data, Finding } from '@/lib/data'
+import { appliesLabel, type Data, type Finding } from '@/lib/data'
 import { Avatar, FindingStatus, HardwareChips, ScopeLabel, TimeAgo } from '@/components/common'
 import { Badge } from '@/components/ui/badge'
 
@@ -14,6 +14,7 @@ export function FindingRow({ f, data }: { f: Finding; data: Data }) {
           <span className="font-semibold">{f.subject}</span>
           <FindingStatus status={f.status} />
           <Badge>{f.kind}</Badge>
+          {appliesLabel(f.applies_to) && <Badge tone="info">{appliesLabel(f.applies_to)}</Badge>}
           {f.code_changed && f.code_changed.length > 0 && (
             <Badge tone="warning">
               <AlertTriangle className="size-3" /> code changed

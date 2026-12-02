@@ -1,6 +1,6 @@
 import Markdown from 'react-markdown'
 import { AlertTriangle, ArrowLeft, ExternalLink, ShieldAlert } from 'lucide-react'
-import { safeUrl, type Data } from '@/lib/data'
+import { appliesLabel, safeUrl, type Data } from '@/lib/data'
 import { Avatar, EmptyState, ExtLink, FindingStatus, HardwareChips, ScopeLabel, TimeAgo, UserLink } from '@/components/common'
 import { findingHref } from '@/components/finding'
 import { Badge } from '@/components/ui/badge'
@@ -36,6 +36,7 @@ export function FindingView({ data, repo, id }: { data: Data; repo: string; id: 
       <div className="flex flex-wrap items-center gap-2">
         <FindingStatus status={f.status} />
         <Badge>{f.kind}</Badge>
+        {appliesLabel(f.applies_to) && <Badge tone="info">{appliesLabel(f.applies_to)}</Badge>}
         {f.suspect && <Badge tone="danger"><AlertTriangle className="size-3" /> depends on a disputed finding</Badge>}
         <span className="font-mono text-xs text-muted-foreground">{f.id}</span>
       </div>

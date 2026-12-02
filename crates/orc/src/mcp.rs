@@ -176,7 +176,9 @@ fn tools() -> Vec<Value> {
                 "depends_on": { "type": "array", "items": { "type": "string" } },
                 "attempt": number,
                 "model": { "type": "string", "description": "Model id you are running as" },
-                "files": { "type": "array", "items": { "type": "string" }, "description": "Repo-relative files this is about; pinned to the current commit so the finding is flagged when they change" }
+                "files": { "type": "array", "items": { "type": "string" }, "description": "Repo-relative files this is about; pinned to the current commit so the finding is flagged when they change" },
+                "applies_os": { "type": "array", "items": { "type": "string", "enum": ["windows","linux","macos","android"] }, "description": "Only if it is specific to these OSes" },
+                "applies_gpu": { "type": "array", "items": { "type": "string", "enum": ["nvidia","amd","intel","apple","qualcomm","arm"] }, "description": "Only if it is specific to these GPU vendors" }
             }), &["subject", "kind", "claim"]),
         tool("reproduce", "Record that you independently checked someone else's finding (on your hardware).",
             json!({
@@ -330,6 +332,7 @@ pub fn call(ctx: &Ctx, name: &str, a: &Value, client: Option<&str>) -> Result<St
                     agent: client.map(String::from).or_else(|| crate::hooks::current_session().0),
                     model: s(a, "model").map(String::from).or_else(|| crate::hooks::current_session().1),
                     files: strings(a, "files"),
+                    applies_to: orc_kb::AppliesTo { os: strings(a, "applies_os"), gpu: strings(a, "applies_gpu") },
                 },
             )?;
             pretty(out)

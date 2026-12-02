@@ -163,7 +163,25 @@ pub fn check(ctx: &Ctx, text: &str, scope_path: Option<&str>) -> Result<String> 
     let kb = ctx.kb()?;
     let hits =
         search(&kb, &Query { text: text.into(), scope: scope_path.map(String::from), limit: 8, ..Default::default() });
-    let _ = write!(out, "Related findings:\n{}\n", hits_text(&hits));
+    // Findings limited to other setups still show, marked so the agent weighs them.
+    let elsewhere: std::collections::BTreeMap<String, Vec<String>> = hits
+        .iter()
+        .filter(|h| !h.finding.applies_to.is_empty() && !h.finding.applies_to.fits(&mine.os, &mine.gpu_vendors))
+        .map(|h| (h.finding.id.clone(), vec![h.finding.applies_to.label()]))
+        .collect();
+    let related = hits_text(&hits)
+        .lines()
+        .map(|l| {
+            let id = l.strip_prefix("- ").and_then(|r| r.split_whitespace().next()).unwrap_or_default();
+            if elsewhere.contains_key(id) {
+                format!("{l} (NOT your setup: may not apply to this machine)")
+            } else {
+                l.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let _ = write!(out, "Related findings:\n{related}\n\n");
     let pend = ctx.pending();
     out.push_str(&crate::pending::text(&crate::pending::matching(&pend, text, scope_path)));
 

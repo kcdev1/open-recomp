@@ -51,7 +51,7 @@ export function Unfiltered({ data }: { data: Data }) {
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/0 via-45% to-black/30" />
                       <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-1">
                         <span className="rounded-md bg-warning px-1.5 py-1 text-[10px] font-bold uppercase tracking-wide text-zinc-950">Unreviewed</span>
-                        <Targets targets={g.targets} />
+                        <Targets game={g} />
                       </div>
                       <div className="absolute inset-x-2 bottom-2 flex items-center gap-1.5">
                         <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-[11px] text-white backdrop-blur">
