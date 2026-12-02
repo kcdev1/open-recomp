@@ -52,6 +52,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           REPO: ${{ github.repository }}
           SCREEN_MODEL: ${{ vars.ORC_SCREEN_MODEL }}
+          SCREEN_URL: ${{ vars.ORC_SCREEN_URL }}
+          ORC_SCREEN_KEY: ${{ secrets.ORC_SCREEN_KEY }}
         run: |
           set +e
           ./target/release/orc validate --base "$BASE_SHA" --head refs/orc/pr --pr-author "$PR_AUTHOR" --require-auto | tee report.txt
@@ -61,7 +63,7 @@ jobs:
             # Advisory AI screen: can only hold the change for a human, never approve it;
             # if the model can't be reached it changes nothing.
             set +e
-            GITHUB_TOKEN="$GH_TOKEN" ./target/release/orc screen --base "$BASE_SHA" --head refs/orc/pr --model "${SCREEN_MODEL:-openai/gpt-4.1-mini}" | tee screen.txt
+            GITHUB_TOKEN="$GH_TOKEN" ./target/release/orc screen --base "$BASE_SHA" --head refs/orc/pr --model "${SCREEN_MODEL:-openai/gpt-4.1-mini}" --url "${SCREEN_URL:-}" | tee screen.txt
             screen=${PIPESTATUS[0]}
             set -e
             if [ "$screen" = 3 ]; then

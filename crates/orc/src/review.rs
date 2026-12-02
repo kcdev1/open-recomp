@@ -163,7 +163,10 @@ pub enum Verdict {
     Skipped(String),
 }
 
-pub fn screen(findings: &[Finding], model: &str, token: &str) -> Verdict {
+/// Default endpoint: GitHub Models. Any OpenAI-compatible chat completions URL works.
+pub const DEFAULT_SCREEN_URL: &str = "https://models.github.ai/inference/chat/completions";
+
+pub fn screen(findings: &[Finding], url: &str, model: &str, token: &str) -> Verdict {
     if findings.is_empty() {
         return Verdict::Ok;
     }
@@ -179,7 +182,10 @@ pub fn screen(findings: &[Finding], model: &str, token: &str) -> Verdict {
             { "role": "user", "content": data },
         ],
     });
-    let resp = ureq::post("https://models.github.ai/inference/chat/completions")
+    if !url.starts_with("https://") {
+        return Verdict::Skipped("the screen URL must be https".into());
+    }
+    let resp = ureq::post(url)
         .set("Authorization", &format!("Bearer {token}"))
         .set("Content-Type", "application/json")
         .timeout(std::time::Duration::from_secs(60))
@@ -226,10 +232,13 @@ fn parse_verdict(content: &str) -> Verdict {
     }
 }
 
+/// ORC_SCREEN_KEY for a custom endpoint, else the GitHub token (GitHub Models).
 pub fn token_from_env() -> Result<String> {
-    std::env::var("GITHUB_TOKEN")
-        .or_else(|_| std::env::var("GH_TOKEN"))
-        .context("set GITHUB_TOKEN (needs models: read)")
+    let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
+    env("ORC_SCREEN_KEY")
+        .or_else(|| env("GITHUB_TOKEN"))
+        .or_else(|| env("GH_TOKEN"))
+        .context("set ORC_SCREEN_KEY, or GITHUB_TOKEN with models: read")
 }
 
 #[cfg(test)]

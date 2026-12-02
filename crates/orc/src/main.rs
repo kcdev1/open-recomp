@@ -109,6 +109,9 @@ enum Cmd {
         root: Option<PathBuf>,
         #[arg(long, default_value = "openai/gpt-4.1-mini")]
         model: String,
+        /// OpenAI-compatible chat completions URL (default: GitHub Models; key from ORC_SCREEN_KEY).
+        #[arg(long)]
+        url: Option<String>,
     },
     /// Test requests: ask people with specific hardware to try something.
     #[command(subcommand)]
@@ -549,10 +552,11 @@ fn run(cli: Cli) -> Result<()> {
                 }
             }
         }
-        Cmd::Screen { base, head, root, model } => {
+        Cmd::Screen { base, head, root, model, url } => {
+            let url = url.filter(|u| !u.trim().is_empty()).unwrap_or_else(|| review::DEFAULT_SCREEN_URL.to_string());
             let root = root.unwrap_or(std::env::current_dir()?);
             let findings = review::changed_findings(&root, &base, &head)?;
-            match review::screen(&findings, &model, &review::token_from_env()?) {
+            match review::screen(&findings, &url, &model, &review::token_from_env()?) {
                 review::Verdict::Ok => println!("screen: ok ({} finding(s))", findings.len()),
                 review::Verdict::Skipped(why) => println!("screen skipped, changes nothing: {why}"),
                 review::Verdict::Flag(reasons) => {
