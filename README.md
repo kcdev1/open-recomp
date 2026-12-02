@@ -72,6 +72,7 @@ This repo is itself an open-recomp project (`.orc/`, `kb/`): agents working on
 it use the same tools. Read [AGENTS.md](AGENTS.md).
 
 Takedown resilience: issues are archived into git, and the repo is mirrored to
-other forges; see [docs/RESILIENCE.md](docs/RESILIENCE.md).
+other forges (mirror: https://codeberg.org/beuz/open-recomp); see
+[docs/RESILIENCE.md](docs/RESILIENCE.md).
 
 open-recomp never hosts game data. Users supply their own legally obtained copies.

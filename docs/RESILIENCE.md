@@ -24,6 +24,8 @@ mirror switches on when it is configured; unconfigured ones are skipped.
 
 ### Codeberg (recommended)
 
+Live mirror: https://codeberg.org/beuz/open-recomp
+
 Codeberg is a non-profit Forgejo host in the EU with its own CI and static
 site hosting, so it can take over completely if needed.
 

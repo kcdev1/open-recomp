@@ -64,7 +64,7 @@
 ## Milestone 4 - portability
 - [x] Issue archive into git every 6 h (`orc archive`, archive workflow)
 - [x] Mirror workflow (Codeberg, GitLab) and Radicle script; docs/RESILIENCE.md
-- [ ] Set up the Codeberg mirror (needs a Codeberg account and token: maintainer)
+- [x] Codeberg mirror live: https://codeberg.org/beuz/open-recomp
 - [ ] orc backend for Forgejo/Codeberg issues, so the project can move there completely
 - [ ] Dashboard failover on Codeberg Pages
 - [ ] Restore open attempts from archive/ onto a new tracker
