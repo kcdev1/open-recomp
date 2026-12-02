@@ -33,7 +33,8 @@
 ## Milestone 2 - trust and moderation
 - [x] Roles: coordinators in policy, quarantine users/findings (kb/moderation.toml)
 - [x] Suspect propagation through depends_on
-- [ ] AI screening of finding PRs (coordinators' agents, or a free Actions model if available)
+- [x] Screening: `orc review` and review_* MCP tools for coordinators' own agents; advisory GitHub Models
+      screen in auto-merge (can only hold a change for a human; fail-open)
 - [x] Reputation (`orc reputation`), trust gate before auto-merge, per-change finding cap,
       per-person active attempt limit ([trust] and [attempts] in .orc/policy.toml)
 - [x] Pins: findings name the files they're about (--pin / files), pinned to the commit; search,

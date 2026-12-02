@@ -18,6 +18,7 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
+  models: read  # advisory AI screen (GitHub Models); see docs/DESIGN.md
 
 concurrency:
   group: orc-automerge-${{ github.event.pull_request.number }}
@@ -50,11 +51,25 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           REPO: ${{ github.repository }}
+          SCREEN_MODEL: ${{ vars.ORC_SCREEN_MODEL }}
         run: |
           set +e
           ./target/release/orc validate --base "$BASE_SHA" --head refs/orc/pr --pr-author "$PR_AUTHOR" --require-auto | tee report.txt
           code=${PIPESTATUS[0]}
           set -e
+          if [ "$code" = 0 ]; then
+            # Advisory AI screen: can only hold the change for a human, never approve it;
+            # if the model can't be reached it changes nothing.
+            set +e
+            GITHUB_TOKEN="$GH_TOKEN" ./target/release/orc screen --base "$BASE_SHA" --head refs/orc/pr --model "${SCREEN_MODEL:-openai/gpt-4.1-mini}" | tee screen.txt
+            screen=${PIPESTATUS[0]}
+            set -e
+            if [ "$screen" = 3 ]; then
+              gh pr edit "$PR" --repo "$REPO" --add-label orc:needs-human
+              { echo "The automatic screen flagged this for a maintainer:"; tail -n +2 screen.txt; } | gh pr comment "$PR" --repo "$REPO" --body-file -
+              code=3
+            fi
+          fi
           case "$code" in
             0) gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA"
                gh workflow run orc-dashboard.yml --repo "$REPO" || true ;;

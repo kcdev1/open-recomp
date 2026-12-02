@@ -176,6 +176,17 @@ pub fn create_pr(repo: &str, head: &str, title: &str, body: &str) -> Result<Stri
     v["html_url"].as_str().map(String::from).context("the forge returned no pull request URL")
 }
 
+/// Squash-merge a pull request.
+pub fn merge_pr(repo: &str, n: u64) -> Result<()> {
+    let (host, name) = split(repo);
+    if host == GITHUB {
+        run(&["pr", "merge", &n.to_string(), "--repo", name, "--squash"], None)?;
+    } else {
+        forgejo::request(host, "POST", &format!("repos/{name}/pulls/{n}/merge"), Some(&json!({ "Do": "squash" })))?;
+    }
+    Ok(())
+}
+
 /// Create a label, or update its color and description if it exists.
 pub fn ensure_label(repo: &str, label: &str, color: &str, description: &str) -> Result<()> {
     let (host, name) = split(repo);

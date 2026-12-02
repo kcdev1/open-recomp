@@ -13,6 +13,7 @@ mod project;
 mod publish;
 mod recheck;
 mod requests;
+mod review;
 mod state;
 mod testreq;
 
@@ -94,6 +95,21 @@ enum Cmd {
     /// Game catalog.
     #[command(subcommand)]
     Game(GameCmd),
+    /// Maintainer queue: knowledge PRs waiting for a human.
+    #[command(subcommand)]
+    Review(ReviewCmd),
+    /// Advisory AI screen of a change's findings (run in CI with GitHub Models).
+    Screen {
+        #[arg(long)]
+        base: String,
+        #[arg(long)]
+        head: String,
+        /// Repo checkout holding both revisions (default: current directory).
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long, default_value = "openai/gpt-4.1-mini")]
+        model: String,
+    },
     /// Test requests: ask people with specific hardware to try something.
     #[command(subcommand)]
     Test(TestCmd),
@@ -335,6 +351,26 @@ enum GameCmd {
 }
 
 #[derive(Subcommand)]
+enum ReviewCmd {
+    /// PRs waiting for a maintainer, with their findings.
+    List,
+    /// A PR's findings in full plus the validator's report.
+    Show { number: u64 },
+    /// Merge it (coordinators only).
+    Approve {
+        number: u64,
+        #[arg(long)]
+        comment: Option<String>,
+    },
+    /// Close it with a reason (coordinators only).
+    Reject {
+        number: u64,
+        #[arg(long)]
+        reason: String,
+    },
+}
+
+#[derive(Subcommand)]
 enum TestCmd {
     /// Ask for a test.
     Request {
@@ -491,6 +527,43 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::Attempt(a) => attempt(a)?,
         Cmd::Game(g) => game(g)?,
         Cmd::Test(t) => test_cmd(t)?,
+        Cmd::Review(r) => {
+            let c = ctx()?;
+            match r {
+                ReviewCmd::List => {
+                    c.sync(true)?;
+                    let (repo, clone) = match &c.mode {
+                        project::Mode::GitHub { repo, clone } => (repo.clone(), clone.clone()),
+                        project::Mode::Local { .. } => bail!("review needs the project's forge repo"),
+                    };
+                    print!("{}", review::list_text(&repo, &clone)?);
+                }
+                ReviewCmd::Show { number } => print!("{}", review::show(&c, number)?),
+                ReviewCmd::Approve { number, comment } => {
+                    review::approve(&c, number, comment.as_deref())?;
+                    println!("PR #{number} merged");
+                }
+                ReviewCmd::Reject { number, reason } => {
+                    review::reject(&c, number, &reason)?;
+                    println!("PR #{number} closed");
+                }
+            }
+        }
+        Cmd::Screen { base, head, root, model } => {
+            let root = root.unwrap_or(std::env::current_dir()?);
+            let findings = review::changed_findings(&root, &base, &head)?;
+            match review::screen(&findings, &model, &review::token_from_env()?) {
+                review::Verdict::Ok => println!("screen: ok ({} finding(s))", findings.len()),
+                review::Verdict::Skipped(why) => println!("screen skipped, changes nothing: {why}"),
+                review::Verdict::Flag(reasons) => {
+                    println!("screen: flagged for a human");
+                    for r in reasons {
+                        println!("- {r}");
+                    }
+                    std::process::exit(3);
+                }
+            }
+        }
         Cmd::Dashboard { out, site, root, repo, offline } => {
             let root = root.unwrap_or(std::env::current_dir()?);
             let repo = match repo {
