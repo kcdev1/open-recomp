@@ -262,6 +262,8 @@ pub fn check_change(base: &Kb, head: &Kb, pr_author: Option<&str>, changed_paths
         changed_finding(path, old, new, pr_author, &mut r);
     }
 
+    trust_gate(base, head, pr_author, &mut r);
+
     for (id, (path, f)) in &head.findings {
         if base.findings.contains_key(id) {
             continue;
@@ -280,6 +282,37 @@ pub fn check_change(base: &Kb, head: &Kb, pr_author: Option<&str>, changed_paths
         }
     }
     r
+}
+
+/// Anti-spam: limits per change, and new or low-reputation contributors
+/// always go through a maintainer.
+fn trust_gate(base: &Kb, head: &Kb, pr_author: Option<&str>, r: &mut Report) {
+    let t = &head.policy.trust;
+    let new_findings = head.findings.keys().filter(|id| !base.findings.contains_key(*id)).count();
+    if new_findings > t.max_new_findings_per_change {
+        r.err(format!(
+            "adds {new_findings} findings; at most {} per change (split it up)",
+            t.max_new_findings_per_change
+        ));
+    }
+    let Some(who) = pr_author else { return };
+    let touches_findings = head.findings.iter().any(|(id, (_, f))| base.get(id) != Some(f))
+        || base.findings.keys().any(|id| !head.findings.contains_key(id));
+    if !touches_findings || head.policy.is_coordinator(who) {
+        return;
+    }
+    let rep = crate::reputation::of(base, who);
+    if rep.quarantined {
+        r.human(format!("@{who} is quarantined"));
+    } else if rep.contributions() < t.auto_merge_after {
+        r.human(format!(
+            "@{who} is new here ({} of {} contributions): a maintainer reviews their first changes",
+            rep.contributions(),
+            t.auto_merge_after
+        ));
+    } else if rep.score < t.min_reputation {
+        r.human(format!("@{who} has reputation {} (minimum {} to merge automatically)", rep.score, t.min_reputation));
+    }
 }
 
 fn changed_finding(path: &str, old: &Finding, new: &Finding, pr_author: Option<&str>, r: &mut Report) {
@@ -450,9 +483,14 @@ mod tests {
     use crate::source::MemSource;
     use crate::{ReproResult, POLICY_FILE};
 
+    /// Fixture with trust disabled, so tests focus on one rule at a time.
     fn kb_with(fs: &[&Finding]) -> Kb {
+        kb_policy(fs, "coordinators = [\"lead\"]\n[trust]\nauto_merge_after = 0\n")
+    }
+
+    fn kb_policy(fs: &[&Finding], policy: &str) -> Kb {
         let mut src = MemSource::default();
-        src.put(POLICY_FILE, "coordinators = [\"lead\"]\n");
+        src.put(POLICY_FILE, policy);
         for f in fs {
             src.put(&format!("{FINDINGS_DIR}/{}.md", f.id), &f.render());
         }
@@ -498,6 +536,69 @@ mod tests {
         let mut src = MemSource::default();
         src.put(&g.path(), &g.render());
         assert!(!check(&Kb::load(&src)).ok());
+    }
+
+    #[test]
+    fn new_contributors_need_review_until_trusted() {
+        const DEFAULT: &str = "coordinators = [\"lead\"]\n";
+        let mut f = sample();
+        f.author.github = "newbie".into();
+        let paths = vec![format!("{FINDINGS_DIR}/{}.md", f.id)];
+        let r = check_change(&kb_policy(&[], DEFAULT), &kb_policy(&[&f], DEFAULT), Some("newbie"), &paths);
+        assert!(r.ok() && r.needs_human.iter().any(|m| m.contains("is new here (0 of 2")), "{r:?}");
+
+        // Two earlier findings make them trusted.
+        let mut a = sample();
+        a.id = "F-00000000a1".into();
+        a.author.github = "newbie".into();
+        let mut b = a.clone();
+        b.id = "F-00000000a2".into();
+        let base = kb_policy(&[&a, &b], DEFAULT);
+        let head = kb_policy(&[&a, &b, &f], DEFAULT);
+        assert!(check_change(&base, &head, Some("newbie"), &paths).auto_mergeable());
+
+        // Coordinators are always trusted.
+        let mut c = f.clone();
+        c.author.github = "lead".into();
+        assert!(
+            check_change(&kb_policy(&[], DEFAULT), &kb_policy(&[&c], DEFAULT), Some("lead"), &paths).auto_mergeable()
+        );
+
+        // Disputed/retracted history drags reputation below the minimum.
+        let mut bad1 = a.clone();
+        bad1.status = Status::Retracted;
+        bad1.retracted_reason = Some("wrong".into());
+        let strict = "[trust]\nauto_merge_after = 0\nmin_reputation = 0\n";
+        let r = check_change(&kb_policy(&[&bad1], strict), &kb_policy(&[&bad1, &f], strict), Some("newbie"), &paths);
+        assert!(r.needs_human.iter().any(|m| m.contains("reputation -3")), "{r:?}");
+    }
+
+    #[test]
+    fn caps_findings_per_change() {
+        let fs: Vec<Finding> = (0..11)
+            .map(|i| {
+                let mut f = sample();
+                f.id = format!("F-{:010x}", i + 1);
+                f
+            })
+            .collect();
+        let refs: Vec<&Finding> = fs.iter().collect();
+        let paths: Vec<String> = fs.iter().map(|f| format!("{FINDINGS_DIR}/{}.md", f.id)).collect();
+        let r = check_change(&kb_with(&[]), &kb_with(&refs), Some("alice"), &paths);
+        assert!(r.errors.iter().any(|e| e.contains("at most 10 per change")), "{r:?}");
+    }
+
+    #[test]
+    fn reputation_scores() {
+        let mut v = sample();
+        v.id = "F-00000000b1".into();
+        v.status = Status::Verified;
+        v.reproductions.push(repro("bob"));
+        let kb = kb_with(&[&v]);
+        let rep = crate::reputation::reputation(&kb);
+        assert_eq!(rep["alice"].score, 3);
+        assert_eq!(rep["bob"].reviews_given, 1);
+        assert_eq!(rep["bob"].score, 1);
     }
 
     #[test]

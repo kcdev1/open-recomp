@@ -36,6 +36,26 @@ pub struct Policy {
     pub coordinators: Vec<String>,
     pub findings: FindingPolicy,
     pub attempts: AttemptPolicy,
+    pub trust: TrustPolicy,
+}
+
+/// Anti-spam: new contributors are reviewed until they have a track record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct TrustPolicy {
+    /// Contributions (findings authored + reproductions/disputes given) a
+    /// person needs before their changes merge without a maintainer.
+    pub auto_merge_after: usize,
+    /// Reputation below this always needs a maintainer, whatever the count.
+    pub min_reputation: i64,
+    /// Most new findings a single change may add.
+    pub max_new_findings_per_change: usize,
+}
+
+impl Default for TrustPolicy {
+    fn default() -> Self {
+        Self { auto_merge_after: 2, min_reputation: 0, max_new_findings_per_change: 10 }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -57,6 +77,8 @@ pub struct AttemptPolicy {
     pub remind_at: f64,
     /// Days an expired attempt stays open before it is closed.
     pub grace_days: u32,
+    /// Most active attempts one person may have open at once.
+    pub max_active_per_user: usize,
 }
 
 impl Default for FindingPolicy {
@@ -74,6 +96,7 @@ impl Default for AttemptPolicy {
             paused_lease_hours: 14 * 24,
             remind_at: 0.75,
             grace_days: 7,
+            max_active_per_user: 5,
         }
     }
 }

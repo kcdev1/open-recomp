@@ -31,7 +31,8 @@
 - [x] Roles: coordinators in policy, quarantine users/findings (kb/moderation.toml)
 - [x] Suspect propagation through depends_on
 - [ ] AI screening of finding PRs (coordinators' agents, or a free Actions model if available)
-- [ ] Reputation + new-contributor limits + rate limits
+- [x] Reputation (`orc reputation`), trust gate before auto-merge, per-change finding cap,
+      per-person active attempt limit ([trust] and [attempts] in .orc/policy.toml)
 - [ ] Pinning findings to commits + needs-recheck when pinned code changes
 - [x] Smarter matching for check_problem and search: stemming, recomp synonyms, typo tolerance,
       IDF weighting (crates/orc-kb/src/text.rs); embeddings still possible later

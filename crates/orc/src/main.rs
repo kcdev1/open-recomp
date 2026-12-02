@@ -137,6 +137,8 @@ enum Cmd {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Reputation of everyone (or one login) in the knowledge base.
+    Reputation { login: Option<String> },
     /// Snapshot GitHub issues and comments into archive/ (run by a scheduled Action).
     Archive {
         #[arg(long)]
@@ -457,6 +459,31 @@ fn run(cli: Cli) -> Result<()> {
             let policy = Kb::load(&FsSource::new(root)).policy;
             for line in attempts::sweep(&repo, &policy, dry_run)? {
                 println!("{line}");
+            }
+        }
+        Cmd::Reputation { login } => {
+            let kb = ctx()?.kb()?;
+            let mut people: Vec<_> = orc_kb::reputation::reputation(&kb).into_values().collect();
+            people.sort_by(|a, b| b.score.cmp(&a.score).then(a.login.cmp(&b.login)));
+            println!(
+                "{:<24} {:>5} {:>8} {:>8} {:>7} {:>8}  trusted",
+                "login", "score", "findings", "verified", "reviews", "disputed"
+            );
+            let t = &kb.policy.trust;
+            for r in people.iter().filter(|r| login.as_deref().is_none_or(|l| l.eq_ignore_ascii_case(&r.login))) {
+                let trusted = kb.policy.is_coordinator(&r.login)
+                    || (!r.quarantined && r.contributions() >= t.auto_merge_after && r.score >= t.min_reputation);
+                println!(
+                    "{:<24} {:>5} {:>8} {:>8} {:>7} {:>8}  {}{}",
+                    r.login,
+                    r.score,
+                    r.findings,
+                    r.verified,
+                    r.reviews_given,
+                    r.disputed,
+                    if trusted { "yes" } else { "no" },
+                    if r.quarantined { " (quarantined)" } else { "" }
+                );
             }
         }
         Cmd::Archive { repo, root } => {

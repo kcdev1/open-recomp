@@ -13,6 +13,7 @@
 pub mod config;
 pub mod finding;
 pub mod game;
+pub mod reputation;
 pub mod scope;
 pub mod search;
 pub mod source;

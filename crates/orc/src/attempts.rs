@@ -278,6 +278,18 @@ pub fn open(repo: &str, policy: &Policy, a: OpenArgs) -> Result<Attempt> {
         }
     }
     let owner = gh::viewer()?;
+    if !policy.is_coordinator(&owner) {
+        let mine = list(repo)?
+            .iter()
+            .filter(|x| x.author.eq_ignore_ascii_case(&owner) && x.meta.state != State::Expired)
+            .count();
+        let max = policy.attempts.max_active_per_user;
+        if mine >= max {
+            bail!(
+                "you already have {mine} open attempts (limit {max}); close or pause one first (`orc attempt close`, `orc attempt pause`)"
+            );
+        }
+    }
     let hours = policy.lease_hours(a.lease_hours);
     let meta = Meta {
         v: 1,

@@ -95,6 +95,8 @@ pub fn build(root: &Path, hub_repo: Option<&str>, site: &Path, out: &Path, offli
         "closed_attempts": d.closed,
         "problems": d.problems,
         "requests": d.requests,
+        "people": d.people.into_values().collect::<Vec<_>>(),
+        "moderation": d.moderation,
         "envs": d.envs,
         "activity": d.activity,
         "warnings": warnings,
@@ -126,6 +128,8 @@ struct Data {
     closed: Vec<Value>,
     problems: Vec<Value>,
     requests: Vec<Value>,
+    people: BTreeMap<String, Value>,
+    moderation: Vec<Value>,
     envs: Map<String, Value>,
     activity: Vec<Value>,
 }
@@ -164,6 +168,24 @@ impl Data {
             "games": kb.games.len(),
         }));
 
+        let t = &kb.policy.trust;
+        for r in orc_kb::reputation::reputation(&kb).into_values() {
+            let trusted = kb.policy.is_coordinator(&r.login)
+                || (!r.quarantined && r.contributions() >= t.auto_merge_after && r.score >= t.min_reputation);
+            let mut v = serde_json::to_value(&r)?;
+            v["trusted"] = json!(trusted);
+            v["coordinator"] = json!(kb.policy.is_coordinator(&r.login));
+            v["repo"] = json!(repo);
+            self.people.insert(format!("{repo}|{}", r.login.to_ascii_lowercase()), v);
+        }
+        self.moderation.push(json!({
+            "repo": repo,
+            "coordinators": kb.policy.coordinators,
+            "quarantined_users": kb.moderation.quarantined_users,
+            "quarantined_findings": kb.moderation.quarantined_findings,
+            "max_active_attempts": kb.policy.attempts.max_active_per_user,
+            "trust": kb.policy.trust,
+        }));
         for (id, json) in &kb.envs {
             if let Ok(env) = serde_json::from_str::<orc_env::Environment>(json) {
                 self.envs.insert(id.clone(), serde_json::to_value(Hw::from_env(&env))?);

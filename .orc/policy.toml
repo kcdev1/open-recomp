@@ -11,3 +11,12 @@ lease_max_hours = 336
 paused_lease_hours = 336
 remind_at = 0.75
 grace_days = 7
+# Most active attempts one person may have open at once.
+max_active_per_user = 5
+
+# Anti-spam: changes from people with fewer contributions than this, or reputation
+# below the minimum, wait for a maintainer instead of merging automatically.
+[trust]
+auto_merge_after = 2
+min_reputation = 0
+max_new_findings_per_change = 10
