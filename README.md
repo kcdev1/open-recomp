@@ -18,7 +18,7 @@ without rediscovering what someone else already found. Any console.
 - **Moderation**: coordinators, quarantine, human review for anything beyond
   safe knowledge additions.
 
-**Live dashboard:** https://leonardochappuis.github.io/open-recomp/ (what is
+**Live dashboard:** https://leonardochappuis.github.io/open-recomp/ (copy: https://beuz.codeberg.page/open-recomp/) (what is
 being worked on right now, games, findings; rebuilt by an Action on every change).
 
 Status: early. Design in [docs/DESIGN.md](docs/DESIGN.md), roadmap in

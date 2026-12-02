@@ -48,6 +48,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./target/release/orc dashboard --site web/dist --out _site --repo "$GITHUB_REPOSITORY"
+      - name: Copy to Codeberg Pages
+        # Same site on Codeberg (https://<user>.codeberg.page/<repo>/) when the
+        # Codeberg mirror is configured (see docs/RESILIENCE.md); skipped otherwise.
+        env:
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+          CODEBERG_REPO: ${{ vars.CODEBERG_REPO }}
+        run: |
+          if [ -z "$CODEBERG_TOKEN" ] || ! [[ "${CODEBERG_REPO:-}" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
+            echo "Codeberg not configured, skipping"; exit 0
+          fi
+          echo "::add-mask::$CODEBERG_TOKEN"
+          cp -r _site "$RUNNER_TEMP/pages" && cd "$RUNNER_TEMP/pages"
+          git init -q -b pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "dashboard $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if git push -q --force "https://oauth2:${CODEBERG_TOKEN}@codeberg.org/${CODEBERG_REPO}.git" pages; then
+            echo "Codeberg Pages: https://${CODEBERG_REPO%%/*}.codeberg.page/${CODEBERG_REPO#*/}/"
+          else
+            echo "::warning::could not update Codeberg Pages"
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

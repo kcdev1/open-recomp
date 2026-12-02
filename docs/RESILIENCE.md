@@ -12,7 +12,7 @@ lose a day of convenience, not the project.**
 | Code (`crates/`, `web/`, docs) | GitHub | every clone, every mirror |
 | Findings, envs, games, policy (`kb/`, `.orc/`) | GitHub | every clone, every mirror |
 | Attempts, problems, game requests, all comments | GitHub Issues | `archive/issues/*.json`, snapshotted every 6 h into git, so in every clone and mirror |
-| Dashboard | GitHub Pages | rebuildable anywhere from git (`orc dashboard` + `web/`) |
+| Dashboard | GitHub Pages | a copy on Codeberg Pages (https://beuz.codeberg.page/open-recomp/), refreshed on every rebuild; rebuildable anywhere from git (`orc dashboard` + `web/`) |
 | CI, auto-merge, sweeper | GitHub Actions | workflow files in git; needs porting to another CI |
 
 Every contributor's clone is a full backup of the first three rows.
