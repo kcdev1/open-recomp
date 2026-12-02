@@ -1,0 +1,40 @@
+name: orc auto-merge
+# Same rules as .github/workflows/orc-automerge.yml: build orc from the BASE
+# branch, read the pull request only as git objects, merge when the validator
+# says it's safe, otherwise label it orc:needs-human. Never run PR code here.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+jobs:
+  automerge:
+    if: vars.ORC_PRIMARY == 'forgejo' && contains(github.event.pull_request.body, '<!-- orc:finding')
+    runs-on: ${{ vars.ORC_RUNNER || 'codeberg-tiny' }}
+    container: { image: "rust:1" }
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - run: cargo build --release --locked -p orc
+      - env:
+          PR: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/${PR}/head:refs/orc/pr"
+      - env:
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+          ORC_REPO: ${{ vars.ORC_REPO }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set +e
+          ./target/release/orc validate --base "$BASE_SHA" --head refs/orc/pr --pr-author "$PR_AUTHOR" --require-auto
+          code=$?
+          set -e
+          api="https://${ORC_REPO%%/*}/api/v1/repos/${ORC_REPO#*/}"
+          auth="Authorization: token $FORGEJO_TOKEN"
+          case "$code" in
+            0) curl -fsS -X POST -H "$auth" -H "Content-Type: application/json" "$api/pulls/$PR/merge" -d '{"Do":"squash"}' ;;
+            3) id=$(curl -fsS -H "$auth" "$api/labels?limit=50" | sed -n 's/.*"id":\([0-9]*\),"name":"orc:needs-human".*/\1/p' | head -1)
+               [ -n "$id" ] && curl -fsS -X POST -H "$auth" -H "Content-Type: application/json" "$api/issues/$PR/labels" -d "{\"labels\":[$id]}" ;;
+            *) echo "validation failed"; exit 1 ;;
+          esac

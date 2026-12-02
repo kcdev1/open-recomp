@@ -1,0 +1,23 @@
+name: archive
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+jobs:
+  archive:
+    if: vars.ORC_PRIMARY == 'forgejo'
+    runs-on: ${{ vars.ORC_RUNNER || 'codeberg-tiny' }}
+    container: { image: "rust:1" }
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - run: cargo build --release --locked -p orc
+      - env:
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+          ORC_REPO: ${{ vars.ORC_REPO }}
+        run: |
+          ./target/release/orc archive --repo "$ORC_REPO"
+          [ -z "$(git status --porcelain archive)" ] && { echo "no changes"; exit 0; }
+          git config user.name "orc archive"
+          git config user.email "orc-archive@noreply.${ORC_REPO%%/*}"
+          git add archive && git commit -q -m "archive: snapshot issues and comments"
+          git -c "http.extraheader=Authorization: token $FORGEJO_TOKEN" push origin HEAD:main

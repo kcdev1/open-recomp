@@ -77,9 +77,14 @@ backup, not the main home.
    `FORGEJO_TOKEN`). Attempts, findings as pull requests (including from
    forks), the sweeper, the archive and the dashboard data all work there;
    only the GitHub Actions workflows need porting to Forgejo Actions.
-4. Open attempts and their history are in `archive/issues/`. Nothing is lost,
-   though live attempts need re-opening on the new tracker.
-5. Rebuild the dashboard there:
+4. Bring back the tracker: `orc restore --repo <new repo> --from archive/issues`
+   recreates open attempts (fresh leases), problems, test and game requests
+   with labels and their full comment history; `--all` includes closed ones.
+5. On Codeberg, switch on the Forgejo Actions in `.forgejo/workflows/` (CI,
+   auto-merge, sweeper, archive, dashboard on Codeberg Pages) by setting
+   `ORC_PRIMARY = forgejo`; see `.forgejo/workflows/README.md`. They mirror
+   the GitHub workflows but haven't run on Codeberg yet.
+6. Or rebuild the dashboard anywhere:
    `npm --prefix web ci && npm --prefix web run build && orc dashboard --out _site`.
 
 ## For contributors

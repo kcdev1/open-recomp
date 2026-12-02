@@ -1,0 +1,29 @@
+name: dashboard
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+jobs:
+  dashboard:
+    if: vars.ORC_PRIMARY == 'forgejo'
+    runs-on: ${{ vars.ORC_RUNNER || 'codeberg-tiny' }}
+    container: { image: "rust:1" }
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          apt-get update -qq && apt-get install -y -qq nodejs npm >/dev/null
+          cd web && npm ci && npm run build
+      - run: cargo build --release --locked -p orc
+      - env:
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+          ORC_REPO: ${{ vars.ORC_REPO }}
+        run: ./target/release/orc dashboard --site web/dist --out _site --repo "$ORC_REPO"
+      - uses: https://codeberg.org/git-pages/action@v2
+        with:
+          site: https://${{ github.repository_owner }}.codeberg.page/${{ github.event.repository.name }}/
+          token: ${{ secrets.FORGEJO_TOKEN }}
+          source: _site/

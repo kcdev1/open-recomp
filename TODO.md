@@ -70,8 +70,8 @@
 - [x] Codeberg mirror live: https://codeberg.org/beuz/open-recomp
 - [x] orc works with Forgejo/Codeberg (`host/owner/name` repos, `orc login`), tested end to end
       against a local Forgejo 11: attempts, findings as PRs incl. from forks, sweep, archive, dashboard
-- [ ] Port the GitHub Actions workflows to Forgejo Actions (for a full move)
+- [x] Forgejo Actions in .forgejo/workflows (off until ORC_PRIMARY=forgejo; not yet run on Codeberg)
 - [x] Dashboard copy on Codeberg Pages via git-pages (dashboard workflow); needs the Codeberg token
       to include user: read (maintainer action)
-- [ ] Restore open attempts from archive/ onto a new tracker
+- [x] `orc restore` recreates archived issues on a new tracker (tested onto a local Forgejo)
 - [ ] (parked) Optional ai-crew-sync integration for teams that host a server
