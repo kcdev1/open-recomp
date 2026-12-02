@@ -1,12 +1,12 @@
 import * as React from 'react'
 import { Bot, CheckCircle2, ExternalLink, FileText, GitFork, Plus, Terminal, Users } from 'lucide-react'
-import { platName, type Game } from '@/lib/data'
+import { fileUrl, newGameUrl, platName, repoUrl, type Game } from '@/lib/data'
 import { CopyBlock } from '@/components/copy'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-const guide = (hub: string, file: string) => `https://github.com/${hub}/blob/main/docs/agents/${file}`
+const guide = (hub: string, file: string) => fileUrl(hub, `docs/agents/${file}`)
 
 function Steps({ items }: { items: React.ReactNode[] }) {
   return (
@@ -22,7 +22,7 @@ function Steps({ items }: { items: React.ReactNode[] }) {
 }
 
 export function AddGameDialog({ hub, trigger }: { hub: string; trigger?: React.ReactNode }) {
-  const form = `https://github.com/${hub}/issues/new?template=add-game.yml`
+  const form = newGameUrl(hub)
   const prompt = `Read ${guide(hub, 'add-a-game.md')} and help me add my game to open-recomp. Ask me for anything you need.`
   return (
     <Dialog>
@@ -115,7 +115,7 @@ export function ContributeDialog({ hub, game }: { hub: string; game: Game }) {
             <CopyBlock text={prompt} label="Prompt" mono={false} />
             {repo && (
               <Button variant="outline" asChild>
-                <a href={`https://github.com/${repo}`} target="_blank" rel="noopener noreferrer">
+                <a href={repoUrl(repo)} target="_blank" rel="noopener noreferrer">
                   <GitFork className="size-4" /> {repo}
                 </a>
               </Button>

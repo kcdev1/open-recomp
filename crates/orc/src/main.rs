@@ -4,7 +4,7 @@ mod attempts;
 mod check;
 mod context;
 mod dashboard;
-mod gh;
+mod forge;
 mod hooks;
 mod mcp;
 mod project;
@@ -137,6 +137,9 @@ enum Cmd {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Save a Forgejo/Codeberg access token for HOST (read from stdin).
+    /// GitHub uses `gh auth login` instead.
+    Login { host: String },
     /// Reputation of everyone (or one login) in the knowledge base.
     Reputation { login: Option<String> },
     /// Snapshot GitHub issues and comments into archive/ (run by a scheduled Action).
@@ -454,11 +457,35 @@ fn run(cli: Cli) -> Result<()> {
             }
         }
         Cmd::Sweep { repo, root, dry_run } => {
-            gh::check_repo(&repo)?;
+            forge::check_repo(&repo)?;
             let root = root.unwrap_or(std::env::current_dir()?);
             let policy = Kb::load(&FsSource::new(root)).policy;
             for line in attempts::sweep(&repo, &policy, dry_run)? {
                 println!("{line}");
+            }
+        }
+        Cmd::Login { host } => {
+            use std::io::{BufRead, IsTerminal};
+            if host == forge::GITHUB {
+                bail!("for GitHub, run `gh auth login`");
+            }
+            forge::check_repo(&format!("{host}/x/y"))?;
+            if std::io::stdin().is_terminal() {
+                eprintln!(
+                    "Create a token at https://{host}/user/settings/applications with repository and issue read/write,"
+                );
+                eprintln!("then paste it here and press Enter:");
+            }
+            let mut token = String::new();
+            std::io::stdin().lock().read_line(&mut token)?;
+            let token = token.trim();
+            if token.is_empty() || token.contains(char::is_whitespace) {
+                bail!("no token given");
+            }
+            let path = forge::save_token(&host, token)?;
+            match forge::viewer(&format!("{host}/x/y")) {
+                Ok(who) => println!("logged in to {host} as {who} (token saved in {})", path.display()),
+                Err(e) => println!("saved, but {host} rejected it: {e}"),
             }
         }
         Cmd::Reputation { login } => {
@@ -579,8 +606,8 @@ fn attempt(cmd: AttemptCmd) -> Result<()> {
 
 fn game(cmd: GameCmd) -> Result<()> {
     if let GameCmd::FromIssue { repo, number, write, root } = cmd {
-        gh::check_repo(&repo)?;
-        let v = gh::api("GET", &format!("repos/{repo}/issues/{number}"), None)?;
+        forge::check_repo(&repo)?;
+        let v = forge::api("GET", &format!("repos/{repo}/issues/{number}"), None)?;
         let labeled = v["labels"].as_array().into_iter().flatten().any(|l| l["name"] == requests::LABEL_REQUEST);
         if !labeled {
             bail!("#{number} is not labeled {}", requests::LABEL_REQUEST);
@@ -660,10 +687,10 @@ fn init(name: String, kb: String, scope: String, repo: Option<String>, coordinat
         bail!("invalid scope {scope:?}");
     }
     if kb != "self" {
-        gh::check_repo(&kb)?;
+        forge::check_repo(&kb)?;
     }
     if let Some(r) = &repo {
-        gh::check_repo(r)?;
+        forge::check_repo(r)?;
     }
     let root = std::env::current_dir()?;
     let project = Project { name, kb: kb.clone(), default_scope: scope, repo };
@@ -688,11 +715,8 @@ fn init(name: String, kb: String, scope: String, repo: Option<String>, coordinat
     }
     if let Some(r) = project.kb_repo() {
         for (label, color, desc) in attempts::LABELS {
-            match gh::run(
-                &["label", "create", label, "--repo", r, "--color", color, "--description", desc, "--force"],
-                None,
-            ) {
-                Ok(_) => println!("label {label} ready on {r}"),
+            match forge::ensure_label(r, label, color, desc) {
+                Ok(()) => println!("label {label} ready on {r}"),
                 Err(e) => println!("could not create label {label} on {r}: {e}"),
             }
         }

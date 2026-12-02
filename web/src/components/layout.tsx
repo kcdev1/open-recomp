@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Activity, Gamepad2, Lightbulb, Search, ShieldCheck, Wrench } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ago, type Data } from '@/lib/data'
+import { ago, hubOf, repoUrl, type Data } from '@/lib/data'
 import { LiveDot } from '@/components/common'
 import { Tooltip } from '@/components/ui/tooltip'
 
@@ -17,7 +17,7 @@ export function Header({ data, error, active }: { data: Data | null; error: bool
   const [q, setQ] = React.useState('')
   const age = data ? Date.now() - Date.parse(data.generated_at) : Infinity
   const tone = error || !data ? 'danger' : age > 30 * 60e3 ? 'warning' : 'success'
-  const hub = data?.hub && /^[\w.-]+\/[\w.-]+$/.test(data.hub) ? data.hub : null
+  const hub = data ? hubOf(data) : null
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
@@ -64,7 +64,7 @@ export function Header({ data, error, active }: { data: Data | null; error: bool
           </div>
         </Tooltip>
         {hub && (
-          <a href={`https://github.com/${hub}`} target="_blank" rel="noopener noreferrer" className="hidden text-muted-foreground hover:text-foreground sm:block" aria-label="Source on GitHub">
+          <a href={repoUrl(hub)} target="_blank" rel="noopener noreferrer" className="hidden text-muted-foreground hover:text-foreground sm:block" aria-label="Source on GitHub">
             <GithubMark className="size-5" />
           </a>
         )}

@@ -78,6 +78,7 @@ export function useDashboard() {
         const keys = new Set(d.activity.map(eventKey))
         setFresh(seen.current ? new Set([...keys].filter((k) => !seen.current!.has(k))) : new Set())
         seen.current = keys
+        setPeopleHost(hubOf(d))
         setData((old) => (old && old.generated_at === d.generated_at ? old : d))
         setError(false)
       } catch {
@@ -102,12 +103,33 @@ export function useTick(ms = 15_000) {
 export function safeUrl(u: unknown): string | null {
   if (typeof u !== 'string') return null
   if (/^https:\/\/[^\s"'<>\\]+$/.test(u)) return u
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[^\s"'<>\\]*$/.test(u)) return u
   if (/^covers\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(u) && !u.includes('..')) return u
   return null
 }
 
-/** The hub repo (owner/name) hosting the dashboard, with a safe default. */
-export const hubOf = (d: Data | null) => (d?.hub && /^[\w.-]+\/[\w.-]+$/.test(d.hub) ? d.hub : 'leonardochappuis/open-recomp')
+/** The hub repo (owner/name, or host/owner/name for Forgejo) hosting the dashboard. */
+export const hubOf = (d: Data | null) =>
+  d?.hub && /^([\w.-]+(:\d+)?\/)?[\w.-]+\/[\w.-]+$/.test(d.hub) ? d.hub : 'leonardochappuis/open-recomp'
+
+/** Repo specs are `owner/name` (GitHub) or `host/owner/name` (Forgejo, e.g. Codeberg). */
+export function repoParts(spec: string): { host: string; name: string; github: boolean } {
+  const parts = spec.replace(/^https?:\/\//, '').split('/')
+  if (parts.length >= 3 && /[.:]/.test(parts[0])) return { host: parts[0], name: parts.slice(1, 3).join('/'), github: parts[0] === 'github.com' }
+  return { host: 'github.com', name: spec, github: true }
+}
+const base = (host: string) => `${/^(localhost|127\.0\.0\.1)/.test(host) ? 'http' : 'https'}://${host}`
+export const repoUrl = (spec: string) => { const r = repoParts(spec); return `${base(r.host)}/${r.name}` }
+export const fileUrl = (spec: string, path: string) => `${repoUrl(spec)}/${repoParts(spec).github ? 'blob' : 'src/branch'}/main/${path}`
+export const editUrl = (spec: string, path: string) => `${repoUrl(spec)}/${repoParts(spec).github ? 'edit' : '_edit'}/main/${path}`
+export const newGameUrl = (spec: string) => `${repoUrl(spec)}/issues/new${repoParts(spec).github ? '?template=add-game.yml' : ''}`
+
+/** Where people's profiles live: the hub's forge (set when data loads). */
+let peopleHost = 'github.com'
+export const setPeopleHost = (hub: string) => { peopleHost = repoParts(hub).host }
+export const userUrl = (login: string) => `${base(peopleHost)}/${login}`
+export const avatarUrl = (login: string, size: number) =>
+  peopleHost === 'github.com' ? `https://github.com/${login}.png?size=${size}` : `${base(peopleHost)}/user/avatar/${login}/${size}`
 
 export const isLogin = (s: string) => /^[A-Za-z0-9-]{1,39}$/.test(s)
 

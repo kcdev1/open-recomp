@@ -34,6 +34,10 @@ Hub repo: https://github.com/leonardochappuis/open-recomp
   and driver, RAM). It is attached to findings so others know which hardware a
   result came from. It contains no hostnames, serials or usernames.
 
+If the project lives on Codeberg or another Forgejo host (its repo is written
+like `codeberg.org/owner/name`), the person also runs `orc login codeberg.org`
+once and pastes an access token with repository and issue read/write.
+
 ## 2. Connect your agent
 
 - **Claude Code**: a project that ran `orc init` ships `.mcp.json` and hooks;

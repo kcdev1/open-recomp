@@ -70,8 +70,12 @@ backup, not the main home.
 1. Take the newest copy: a mirror, or any up-to-date clone.
 2. Push it to the new home (a new GitHub account/org, or make Codeberg primary).
 3. Point projects at it: update `repo` in `.orc/project.toml` (and `kb` in
-   projects that use this hub as their knowledge repo). orc only talks to
-   GitHub today; making it work with Forgejo/Codeberg is on the roadmap.
+   projects that use this hub as their knowledge repo). orc works with
+   GitHub and with Forgejo/Gitea hosts such as Codeberg: write the repo as
+   `codeberg.org/owner/name` and run `orc login codeberg.org` once (or set
+   `FORGEJO_TOKEN`). Attempts, findings as pull requests (including from
+   forks), the sweeper, the archive and the dashboard data all work there;
+   only the GitHub Actions workflows need porting to Forgejo Actions.
 4. Open attempts and their history are in `archive/issues/`. Nothing is lost,
    though live attempts need re-opening on the new tracker.
 5. Rebuild the dashboard there:

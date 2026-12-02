@@ -1,5 +1,5 @@
 import { ArrowLeft, Cpu } from 'lucide-react'
-import { hubOf, inScope, safeUrl, type Data, type Hw } from '@/lib/data'
+import { hubOf, inScope, repoUrl, safeUrl, type Data, type Hw } from '@/lib/data'
 import { withParam, type Route } from '@/lib/router'
 import { ActivityFeed, eventScope } from '@/components/activity'
 import { AttemptCard } from '@/components/attempt'
@@ -128,7 +128,7 @@ export function GameView({ data, route, scope, fresh }: { data: Data; route: Rou
             {(g.repos ?? []).length > 0 && (
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {(g.repos ?? []).map((r) => (
-                  <ExtLink key={r} href={`https://github.com/${r}`} className="font-mono text-xs text-primary">{r}</ExtLink>
+                  <ExtLink key={r} href={repoUrl(r)} className="font-mono text-xs text-primary">{r}</ExtLink>
                 ))}
               </div>
             )}

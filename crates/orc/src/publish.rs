@@ -2,8 +2,8 @@
 //! into a local knowledge base or sent as a pull request from orc's own clone
 //! (never from the user's working tree).
 
-use crate::gh;
-use crate::project::{data_dir, git, Ctx, Mode};
+use crate::forge;
+use crate::project::{data_dir, git, git_env, Ctx, Mode};
 use anyhow::{bail, Context, Result};
 use chrono::{SecondsFormat, Utc};
 use orc_env::Environment;
@@ -44,9 +44,10 @@ pub fn login(ctx: &Ctx) -> Result<String> {
     if let Ok(u) = std::env::var("ORC_USER") {
         return Ok(u);
     }
-    match ctx.mode {
-        Mode::GitHub { .. } => gh::viewer(),
-        Mode::Local { .. } => Ok(gh::viewer().unwrap_or_else(|_| "local".into())),
+    match &ctx.mode {
+        Mode::GitHub { repo, .. } => forge::viewer(repo),
+        // No forge configured: use the GitHub login if there is one.
+        Mode::Local { .. } => Ok(forge::viewer("github.com/-/-").unwrap_or_else(|_| "local".into())),
     }
 }
 
@@ -100,7 +101,8 @@ pub fn propose(ctx: &Ctx, nf: NewFinding) -> Result<Published> {
     let out = write(ctx, &kb, &who, &f, files, &title, &pr_body)?;
     if let (Some(n), Mode::GitHub { repo, .. }) = (f.attempt, &ctx.mode) {
         let body = format!("**New finding** `{}` (proposed): {}\n\n{}", f.id, f.claim, out.location);
-        if let Err(e) = gh::api("POST", &format!("repos/{repo}/issues/{n}/comments"), Some(&json!({ "body": body }))) {
+        if let Err(e) = forge::api("POST", &format!("repos/{repo}/issues/{n}/comments"), Some(&json!({ "body": body })))
+        {
             eprintln!("orc: could not comment on attempt #{n}: {e}");
         }
         let _ = crate::state::LocalState::update(|s| s.touch(repo, n));
@@ -270,10 +272,6 @@ impl FileSource for Overlay<'_> {
     }
 }
 
-/// Use gh as git's credential helper for this one command, so pushing works
-/// without `gh auth setup-git`.
-const GH_CRED: [&str; 4] = ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential"];
-
 fn open_pr(
     ctx: &Ctx,
     repo: &str,
@@ -284,16 +282,17 @@ fn open_pr(
     body: &str,
 ) -> Result<String> {
     ctx.sync(true)?;
-    let who = gh::viewer()?;
-    let info = gh::api("GET", &format!("repos/{repo}"), None)?;
+    let who = forge::viewer(repo)?;
+    let info = forge::api("GET", &format!("repos/{repo}"), None)?;
     let can_push = info["permissions"]["push"].as_bool().unwrap_or(false);
     let (remote, head) = if can_push {
         ("origin".to_string(), branch.to_string())
     } else {
-        let fork = gh::api("POST", &format!("repos/{repo}/forks"), Some(&json!({ "default_branch_only": true })))?;
+        let fork = forge::api("POST", &format!("repos/{repo}/forks"), Some(&json!({ "default_branch_only": true })))?;
         let full = fork["full_name"].as_str().context("fork failed")?.to_string();
-        gh::check_repo(&full)?;
-        let url = format!("https://github.com/{full}.git");
+        let fork_repo = forge::sibling(repo, &full);
+        forge::check_repo(&fork_repo)?;
+        let url = forge::git_url(&fork_repo);
         if git(Some(clone), &["remote", "set-url", "fork", &url]).is_err() {
             git(Some(clone), &["remote", "add", "fork", &url])?;
         }
@@ -315,11 +314,12 @@ fn open_pr(
         let email = format!("user.email={who}@users.noreply.github.com");
         git(Some(&work), &["-c", &name, "-c", &email, "commit", "--quiet", "-m", title])?;
         // A new fork can take a few seconds to accept pushes.
+        let (auth_args, auth_env) = forge::git_auth(repo);
         let mut last = None;
         for _ in 0..5 {
-            let mut args: Vec<&str> = GH_CRED.to_vec();
+            let mut args: Vec<&str> = auth_args.iter().map(String::as_str).collect();
             args.extend(["push", "--quiet", "--force", &remote, branch]);
-            match git(Some(&work), &args) {
+            match git_env(Some(&work), &args, &auth_env) {
                 Ok(_) => {
                     last = None;
                     break;
@@ -333,8 +333,7 @@ fn open_pr(
         if let Some(e) = last {
             return Err(e.context("push failed"));
         }
-        let url = gh::run(&["pr", "create", "--repo", repo, "--head", &head, "--title", title, "--body", body], None)?;
-        Ok(url.trim().to_string())
+        forge::create_pr(repo, &head, title, body)
     })();
     let _ = git(Some(clone), &["worktree", "remove", "--force", &work_s]);
     result

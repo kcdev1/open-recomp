@@ -77,10 +77,10 @@ impl Ctx {
     /// Clone or update the managed clone. `force` ignores the staleness timer.
     pub fn sync(&self, force: bool) -> Result<()> {
         let Mode::GitHub { repo, clone } = &self.mode else { return Ok(()) };
-        crate::gh::check_repo(repo)?;
+        crate::forge::check_repo(repo)?;
         if !clone.join(".git").exists() {
             std::fs::create_dir_all(clone.parent().expect("has parent"))?;
-            let url = format!("https://github.com/{repo}.git");
+            let url = crate::forge::git_url(repo);
             git(None, &["clone", "--quiet", "--depth", "50", &url, &clone.to_string_lossy()])?;
             return Ok(());
         }
@@ -103,7 +103,13 @@ fn is_stale(p: &Path) -> bool {
 }
 
 pub fn git(dir: Option<&Path>, args: &[&str]) -> Result<String> {
+    git_env(dir, args, &[])
+}
+
+/// `git` with extra environment (credentials passed as GIT_CONFIG_* stay out of argv).
+pub fn git_env(dir: Option<&Path>, args: &[&str], env: &[(String, String)]) -> Result<String> {
     let mut cmd = Command::new("git");
+    cmd.envs(env.iter().map(|(k, v)| (k, v)));
     if let Some(d) = dir {
         cmd.arg("-C").arg(d);
     }

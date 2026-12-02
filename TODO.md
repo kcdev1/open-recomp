@@ -68,7 +68,9 @@
 - [x] Issue archive into git every 6 h (`orc archive`, archive workflow)
 - [x] Mirror workflow (Codeberg, GitLab) and Radicle script; docs/RESILIENCE.md
 - [x] Codeberg mirror live: https://codeberg.org/beuz/open-recomp
-- [ ] orc backend for Forgejo/Codeberg issues, so the project can move there completely
+- [x] orc works with Forgejo/Codeberg (`host/owner/name` repos, `orc login`), tested end to end
+      against a local Forgejo 11: attempts, findings as PRs incl. from forks, sweep, archive, dashboard
+- [ ] Port the GitHub Actions workflows to Forgejo Actions (for a full move)
 - [ ] Dashboard failover on Codeberg Pages
 - [ ] Restore open attempts from archive/ onto a new tracker
 - [ ] Optional ai-crew-sync integration for teams that host a server

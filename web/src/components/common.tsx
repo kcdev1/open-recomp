@@ -3,7 +3,7 @@ import { Inbox } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { ago, hueOf, inScope, isLogin, platName, platShort, safeUrl, STATUS_LABEL, type Data, type Game, type Hw } from '@/lib/data'
+import { ago, avatarUrl, hueOf, inScope, isLogin, platName, platShort, safeUrl, STATUS_LABEL, userUrl, type Data, type Game, type Hw } from '@/lib/data'
 
 export function Avatar({ login, size = 24, className }: { login: string; size?: number; className?: string }) {
   const [loaded, setLoaded] = React.useState(false)
@@ -18,7 +18,7 @@ export function Avatar({ login, size = 24, className }: { login: string; size?: 
       {initials}
       {ok && !broken && (
         <img
-          src={`https://github.com/${login}.png?size=${size * 2}`}
+          src={avatarUrl(login, size * 2)}
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
@@ -34,7 +34,7 @@ export function Avatar({ login, size = 24, className }: { login: string; size?: 
 export function UserLink({ login, className }: { login: string; className?: string }) {
   if (!isLogin(login)) return <span className={cn('font-medium', className)}>{login}</span>
   return (
-    <a href={`https://github.com/${login}`} target="_blank" rel="noopener noreferrer" className={cn('font-medium hover:underline', className)}>
+    <a href={userUrl(login)} target="_blank" rel="noopener noreferrer" className={cn('font-medium hover:underline', className)}>
       {login}
     </a>
   )

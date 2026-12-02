@@ -6,7 +6,7 @@
 
 use crate::attempts::{self, Attempt, Hw, HwMatch, State};
 use crate::context::{hits_text, PREAMBLE};
-use crate::gh;
+use crate::forge;
 use crate::project::Ctx;
 use anyhow::Result;
 use orc_kb::scope;
@@ -74,8 +74,9 @@ fn last_progress(repo: &str, a: &Attempt) -> Option<String> {
     if a.comments == 0 {
         return None;
     }
-    let v = gh::api("GET", &format!("repos/{repo}/issues/{}/comments?per_page=1&page={}", a.number, a.comments), None)
-        .ok()?;
+    let v =
+        forge::api("GET", &format!("repos/{repo}/issues/{}/comments?per_page=1&page={}", a.number, a.comments), None)
+            .ok()?;
     let c = v.as_array()?.first()?;
     let when = c["created_at"].as_str().unwrap_or_default().get(..10).unwrap_or_default().to_string();
     let body = c["body"].as_str()?;

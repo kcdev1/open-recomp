@@ -5,7 +5,7 @@
 //! only as GitHub issues. With this archive committed and mirrored, a takedown
 //! or account loss costs the coordination history nothing: every mirror has it.
 
-use crate::gh;
+use crate::forge;
 use anyhow::Result;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -53,14 +53,14 @@ pub fn record(issue: &Value, comments: &[Value]) -> Value {
 
 /// Write the archive under `root`. Returns (issues archived, files changed).
 pub fn run(repo: &str, root: &Path) -> Result<(usize, usize)> {
-    gh::check_repo(repo)?;
+    forge::check_repo(repo)?;
     let issues: Vec<Value> =
-        gh::api_list(&format!("repos/{repo}/issues?state=all&per_page=100&sort=created&direction=asc"))?
+        forge::api_list(&format!("repos/{repo}/issues?state=all&per_page=100&sort=created&direction=asc"))?
             .into_iter()
-            .filter(|v| v.get("pull_request").is_none())
+            .filter(|v| v["pull_request"].is_null())
             .collect();
     let mut by_issue: BTreeMap<u64, Vec<Value>> = BTreeMap::new();
-    for c in gh::api_list(&format!("repos/{repo}/issues/comments?per_page=100&sort=created&direction=asc"))? {
+    for c in forge::api_list(&format!("repos/{repo}/issues/comments?per_page=100&sort=created&direction=asc"))? {
         let n = c["issue_url"].as_str().and_then(|u| u.rsplit('/').next()).and_then(|x| x.parse().ok());
         if let Some(n) = n {
             by_issue.entry(n).or_default().push(c);

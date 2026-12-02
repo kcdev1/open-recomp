@@ -2,7 +2,7 @@
 //! state (scope, owner, lease) lives in a hidden HTML comment at the top of
 //! the issue body, so it survives label edits and stays out of the way.
 
-use crate::gh;
+use crate::forge;
 use crate::state::LocalState;
 use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Duration, SubsecRound, Utc};
@@ -277,7 +277,7 @@ pub fn open(repo: &str, policy: &Policy, a: OpenArgs) -> Result<Attempt> {
             bail!("{name} must be 3-{max} characters");
         }
     }
-    let owner = gh::viewer()?;
+    let owner = forge::viewer(repo)?;
     if !policy.is_coordinator(&owner) {
         let mine = list(repo)?
             .iter()
@@ -307,14 +307,14 @@ pub fn open(repo: &str, policy: &Policy, a: OpenArgs) -> Result<Attempt> {
     };
     let title = format!("[attempt] {}", one_line(a.problem, 80));
     let body = render_body(&meta, a.problem, a.hypothesis, a.approach);
-    let v = gh::api(
+    let v = forge::api(
         "POST",
         &format!("repos/{repo}/issues"),
         Some(&json!({ "title": title, "body": body, "labels": [LABEL_AGENT, LABEL_ATTEMPT] })),
     )?;
     let attempt = from_issue(&v).context("GitHub returned an unexpected issue")?;
-    if let Some(parent) = a.problem_issue {
-        let link = gh::api(
+    if let Some(parent) = a.problem_issue.filter(|_| forge::has_sub_issues(repo)) {
+        let link = forge::api(
             "POST",
             &format!("repos/{repo}/issues/{parent}/sub_issues"),
             Some(&json!({ "sub_issue_id": v["id"] })),
@@ -328,18 +328,18 @@ pub fn open(repo: &str, policy: &Policy, a: OpenArgs) -> Result<Attempt> {
 }
 
 pub fn list(repo: &str) -> Result<Vec<Attempt>> {
-    let items = gh::api_list(&format!("repos/{repo}/issues?labels={LABEL_ATTEMPT}&state=open&per_page=100"))?;
-    Ok(items.iter().filter(|v| v.get("pull_request").is_none()).filter_map(from_issue).collect())
+    let items = forge::api_list(&format!("repos/{repo}/issues?labels={LABEL_ATTEMPT}&state=open&per_page=100"))?;
+    Ok(items.iter().filter(|v| v["pull_request"].is_null()).filter_map(from_issue).collect())
 }
 
 pub fn get(repo: &str, number: u64) -> Result<(Attempt, Value)> {
-    let v = gh::api("GET", &format!("repos/{repo}/issues/{number}"), None)?;
+    let v = forge::api("GET", &format!("repos/{repo}/issues/{number}"), None)?;
     let a = from_issue(&v).with_context(|| format!("#{number} is not an orc attempt"))?;
     Ok((a, v))
 }
 
 fn ensure_can_edit(repo: &str, a: &Attempt, policy: &Policy) -> Result<String> {
-    let me = gh::viewer()?;
+    let me = forge::viewer(repo)?;
     if !me.eq_ignore_ascii_case(&a.author) && !policy.is_coordinator(&me) {
         bail!("#{} belongs to @{}; only they or a coordinator can change it ({repo})", a.number, a.author);
     }
@@ -347,7 +347,11 @@ fn ensure_can_edit(repo: &str, a: &Attempt, policy: &Policy) -> Result<String> {
 }
 
 fn save(repo: &str, a: &Attempt, m: &Meta) -> Result<()> {
-    gh::api("PATCH", &format!("repos/{repo}/issues/{}", a.number), Some(&json!({ "body": replace_meta(&a.body, m) })))?;
+    forge::api(
+        "PATCH",
+        &format!("repos/{repo}/issues/{}", a.number),
+        Some(&json!({ "body": replace_meta(&a.body, m) })),
+    )?;
     Ok(())
 }
 
@@ -358,14 +362,16 @@ pub fn renew(repo: &str, number: u64, policy: &Policy, hours: Option<u32>) -> Re
     }
     ensure_can_edit(repo, &a, policy)?;
     let mut m = a.meta.clone();
-    let hours = policy.lease_hours(hours.or(Some(m.lease_hours)));
+    // Coming back from a pause means back to the normal lease, not the long paused one.
+    let previous = if m.state == State::Paused { None } else { Some(m.lease_hours) };
+    let hours = policy.lease_hours(hours.or(previous));
     m.lease_hours = hours;
     m.lease_expires = lease_end(hours);
     m.state = State::Active;
     m.reminded = false;
     save(repo, &a, &m)?;
     if labels(&v).iter().any(|l| l == LABEL_EXPIRED) {
-        let _ = gh::api("DELETE", &format!("repos/{repo}/issues/{number}/labels/{LABEL_EXPIRED}"), None);
+        let _ = forge::api("DELETE", &format!("repos/{repo}/issues/{number}/labels/{LABEL_EXPIRED}"), None);
     }
     LocalState::update(|s| s.track(repo, number))?;
     Ok(m)
@@ -388,7 +394,7 @@ pub fn note(repo: &str, number: u64, text: &str) -> Result<String> {
     if text.trim().is_empty() || text.len() > 4000 {
         bail!("note must be 1-4000 characters");
     }
-    let v = gh::api(
+    let v = forge::api(
         "POST",
         &format!("repos/{repo}/issues/{number}/comments"),
         Some(&json!({ "body": format!("**Progress:** {}", clean(text)) })),
@@ -424,13 +430,13 @@ pub fn close(
         Outcome::Failed => "Failed",
         Outcome::Abandoned => "Abandoned",
     };
-    gh::api(
+    forge::api(
         "POST",
         &format!("repos/{repo}/issues/{number}/comments"),
         Some(&json!({ "body": format!("**{word}:** {}{refs}", clean(summary)) })),
     )?;
     let reason = if outcome == Outcome::Succeeded { "completed" } else { "not_planned" };
-    gh::api(
+    forge::api(
         "PATCH",
         &format!("repos/{repo}/issues/{number}"),
         Some(&json!({ "state": "closed", "state_reason": reason })),
@@ -461,7 +467,7 @@ pub fn sweep(repo: &str, policy: &Policy, dry_run: bool) -> Result<Vec<String>> 
         }
         let n = a.number;
         let comment = |body: String| {
-            gh::api("POST", &format!("repos/{repo}/issues/{n}/comments"), Some(&json!({ "body": body })))
+            forge::api("POST", &format!("repos/{repo}/issues/{n}/comments"), Some(&json!({ "body": body })))
         };
         match action {
             Sweep::Nothing => {}
@@ -482,7 +488,7 @@ pub fn sweep(repo: &str, policy: &Policy, dry_run: bool) -> Result<Vec<String>> 
             Sweep::Expire => {
                 m.state = State::Expired;
                 save(repo, &a, &m)?;
-                gh::api(
+                forge::api(
                     "POST",
                     &format!("repos/{repo}/issues/{n}/labels"),
                     Some(&json!({ "labels": [LABEL_EXPIRED] })),
@@ -500,7 +506,7 @@ pub fn sweep(repo: &str, policy: &Policy, dry_run: bool) -> Result<Vec<String>> 
                      anyone can open a new attempt building on them."
                         .to_string(),
                 )?;
-                gh::api(
+                forge::api(
                     "PATCH",
                     &format!("repos/{repo}/issues/{n}"),
                     Some(&json!({ "state": "closed", "state_reason": "not_planned" })),

@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { AlertTriangle, CheckCircle2, ExternalLink, GitMerge, GitPullRequest, Hourglass, ShieldAlert, ShieldCheck, Undo2, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { hubOf, type Data, type Person, type Pull } from '@/lib/data'
+import { editUrl, hubOf, type Data, type Person, type Pull } from '@/lib/data'
 import { Avatar, EmptyState, ExtLink, FindingStatus, PageHeader, ScopeLabel, TimeAgo, UserLink } from '@/components/common'
 import { findingHref } from '@/components/finding'
 import { Badge } from '@/components/ui/badge'
@@ -151,7 +151,7 @@ export function Review({ data }: { data: Data }) {
         </Section>
 
         <Section icon={ShieldCheck} title="Moderation" count={quarantined.length}
-          hint={<>Quarantine a person or a finding by editing <ExtLink href={`https://github.com/${hub}/edit/main/kb/moderation.toml`} className="font-mono text-primary">kb/moderation.toml</ExtLink>; their content disappears from search, context and this site, and can be restored by removing the line.</>}>
+          hint={<>Quarantine a person or a finding by editing <ExtLink href={editUrl(hub, 'kb/moderation.toml')} className="font-mono text-primary">kb/moderation.toml</ExtLink>; their content disappears from search, context and this site, and can be restored by removing the line.</>}>
           {quarantined.length ? quarantined.map(({ repo, u }) => (
             <Row key={repo + u}><UserLink login={u} /><Badge tone="danger">quarantined</Badge></Row>
           )) : <p className="text-sm text-muted-foreground">Nobody is quarantined.</p>}

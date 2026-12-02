@@ -11,7 +11,7 @@
 
 use crate::attempts::{self, Hw};
 use crate::check::field;
-use crate::gh;
+use crate::forge;
 use crate::project::{data_dir, git};
 use anyhow::{Context, Result};
 use chrono::{SecondsFormat, Utc};
@@ -60,7 +60,7 @@ pub fn build(root: &Path, hub_repo: Option<&str>, site: &Path, out: &Path, offli
     if let Ok(text) = std::fs::read_to_string(root.join(REGISTRY_FILE)) {
         let reg: Registry = toml::from_str(&text).with_context(|| format!("invalid {REGISTRY_FILE}"))?;
         for e in reg.projects {
-            if gh::check_repo(&e.repo).is_err() || Some(e.repo.as_str()) == hub_repo {
+            if forge::check_repo(&e.repo).is_err() || Some(e.repo.as_str()) == hub_repo {
                 continue;
             }
             if offline {
@@ -115,7 +115,7 @@ fn fetch(repo: &str) -> Result<PathBuf> {
         git(Some(&dir), &["reset", "--quiet", "--hard", "FETCH_HEAD"])?;
     } else {
         std::fs::create_dir_all(dir.parent().expect("has parent"))?;
-        let url = format!("https://github.com/{repo}.git");
+        let url = forge::git_url(repo);
         git(None, &["clone", "--quiet", "--depth", "1", &url, &dir.to_string_lossy()])?;
     }
     Ok(dir)
@@ -161,13 +161,13 @@ impl Data {
         let project: Option<Project> =
             std::fs::read_to_string(src.root.join(PROJECT_FILE)).ok().and_then(|t| toml::from_str(&t).ok());
         let repo = src.repo.clone().unwrap_or_else(|| "local".into());
-        let blob = |path: &str| src.repo.as_ref().map(|r| format!("https://github.com/{r}/blob/HEAD/{path}"));
+        let blob = |path: &str| src.repo.as_ref().map(|r| forge::file_url(r, path));
 
         self.projects.push(json!({
             "repo": repo,
             "name": project.as_ref().map(|p| p.name.clone()).unwrap_or_else(|| repo.clone()),
             "default_scope": project.as_ref().map(|p| p.default_scope.clone()),
-            "url": src.repo.as_ref().map(|r| format!("https://github.com/{r}")),
+            "url": src.repo.as_ref().map(|r| forge::web_url(r)),
             "findings": kb.findings.len(),
             "games": kb.games.len(),
         }));
@@ -253,7 +253,7 @@ impl Data {
             }));
         }
 
-        let closed = gh::api(
+        let closed = forge::api(
             "GET",
             &format!(
                 "repos/{repo}/issues?labels={}&state=closed&sort=updated&direction=desc&per_page=50",
@@ -282,7 +282,7 @@ impl Data {
             }));
         }
 
-        let problems = gh::api(
+        let problems = forge::api(
             "GET",
             &format!(
                 "repos/{repo}/issues?labels={}&state=all&sort=updated&direction=desc&per_page=50",
@@ -317,10 +317,13 @@ impl Data {
                 "draft": v["draft"], "labels": labels, "kind": kind,
             })
         };
-        let open_prs = gh::api("GET", &format!("repos/{repo}/pulls?state=open&per_page=100"), None)?;
+        let open_prs = forge::api("GET", &format!("repos/{repo}/pulls?state=open&per_page=100"), None)?;
         self.pulls.extend(open_prs.as_array().into_iter().flatten().map(pr));
-        let closed =
-            gh::api("GET", &format!("repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=30"), None)?;
+        let closed = forge::api(
+            "GET",
+            &format!("repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=30"),
+            None,
+        )?;
         self.merged.extend(
             closed
                 .as_array()
@@ -331,7 +334,7 @@ impl Data {
         );
 
         // Unapproved "Add a game" submissions, for the Unfiltered page.
-        let reqs = gh::api(
+        let reqs = forge::api(
             "GET",
             &format!("repos/{repo}/issues?labels={}&state=open&per_page=100", crate::requests::LABEL_REQUEST),
             None,
@@ -357,7 +360,7 @@ impl Data {
 
         // Progress notes and other comments on attempts.
         let comments =
-            gh::api("GET", &format!("repos/{repo}/issues/comments?sort=created&direction=desc&per_page=100"), None)?;
+            forge::api("GET", &format!("repos/{repo}/issues/comments?sort=created&direction=desc&per_page=100"), None)?;
         for c in comments.as_array().into_iter().flatten() {
             let n = s(c, "issue_url").rsplit('/').next().and_then(|x| x.parse::<u64>().ok());
             let Some(n) = n.filter(|n| attempt_numbers.contains(n)) else { continue };
