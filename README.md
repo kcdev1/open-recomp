@@ -27,7 +27,8 @@ Status: early. Design in [docs/DESIGN.md](docs/DESIGN.md), roadmap in
 ## Quick start
 
 ```bash
-cargo install --path crates/orc
+curl -fsSL https://raw.githubusercontent.com/leonardochappuis/open-recomp/main/scripts/install.sh | sh   # Linux/macOS
+irm https://raw.githubusercontent.com/leonardochappuis/open-recomp/main/scripts/install.ps1 | iex   # Windows
 gh auth login
 orc env                                  # what your machine reports
 orc check "character faces render black" # who is already on it?

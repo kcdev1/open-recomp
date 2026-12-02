@@ -11,11 +11,22 @@ Hub repo: https://github.com/leonardochappuis/open-recomp
 
 - **git** and the **GitHub CLI** (`gh`). If `gh auth status` fails, ask the
   person to run `gh auth login` themselves. Never handle their credentials.
-- **Rust** (`cargo`). If missing, point them to https://rustup.rs and wait.
-- **orc**, the open-recomp CLI and MCP server:
+- **orc**, the open-recomp CLI and MCP server. Prebuilt binaries for Linux,
+  macOS and Windows (the scripts check the release's SHA-256 before installing;
+  show the person the command first):
 
   ```bash
+  # Linux / macOS
+  curl -fsSL https://raw.githubusercontent.com/leonardochappuis/open-recomp/main/scripts/install.sh | sh
+  # Windows (PowerShell)
+  irm https://raw.githubusercontent.com/leonardochappuis/open-recomp/main/scripts/install.ps1 | iex
+  # Anywhere with Rust instead
   cargo install --locked --git https://github.com/leonardochappuis/open-recomp orc
+  ```
+
+  Then check it works:
+
+  ```bash
   orc env
   ```
 

@@ -86,7 +86,7 @@ export function ContributeDialog({ hub, game }: { hub: string; game: Game }) {
     `(${platName(game.platform)}, open-recomp scope ${game.scope}${repo ? `, recomp repo ${repo}` : ''}). ` +
     `Then tell me what is being worked on right now and where I could help.`
   const manual = [
-    `cargo install --locked --git https://github.com/${hub} orc`,
+    `curl -fsSL https://raw.githubusercontent.com/${hub}/main/scripts/install.sh | sh   # Windows: irm https://raw.githubusercontent.com/${hub}/main/scripts/install.ps1 | iex`,
     `gh auth login`,
     repo ? `gh repo fork ${repo} --clone && cd ${repo.split('/')[1]}` : `# clone the recomp's repository`,
     `orc init --name "${title.replace(/"/g, '')}" --kb ${hub} --scope ${game.scope}   # only if it has no .orc/ yet`,

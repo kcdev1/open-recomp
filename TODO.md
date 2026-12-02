@@ -5,7 +5,7 @@
 - [x] ai-crew-sync review (docs/ai-crew-sync-review.md): optional add-on only
 - [x] `orc env` hardware/software profile (crates/orc-env)
 - [x] License: MIT
-- [ ] Publish the repo on the new GitHub account, run `orc init` there to create labels
+- [x] Published at github.com/leonardochappuis/open-recomp, labels created
 
 ## Milestone 1 - knowledge MVP
 - [x] Findings format (Markdown + TOML front matter), load, search, scopes (crates/orc-kb)
@@ -23,7 +23,7 @@
       after grace, session-start hook; CI green on Linux, Windows, macOS
 - [ ] Live test of a finding PR from a fork (needs a second account without push access)
 - [ ] Codex hooks (session start context, lease renewal)
-- [ ] Prebuilt `orc` release binaries (Actions currently build from source)
+- [x] Prebuilt `orc` release binaries (release workflow; scripts/install.sh, install.ps1)
 - [ ] Session end: ask the agent to record an outcome for open attempts
 - [ ] Show unmerged finding PRs in search (labeled "pending")
 

@@ -7,7 +7,7 @@ tools the platform gives every recomp project.
 ## Setup
 
 ```bash
-cargo install --path crates/orc   # puts `orc` on PATH
+cargo install --path crates/orc   # from this checkout (users: scripts/install.sh or install.ps1)
 gh auth login                     # orc talks to GitHub as you
 ```
 
