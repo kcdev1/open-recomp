@@ -10,38 +10,16 @@ use crate::gh;
 use crate::project::Ctx;
 use anyhow::Result;
 use orc_kb::scope;
-use orc_kb::search::{search, tokens, Query, STOPWORDS};
+use orc_kb::search::{search, Query};
+use orc_kb::text::{similarity as text_similarity, term_set, Idf};
 use std::fmt::Write;
 
-/// Content words, lowercased, with a light plural/gerund stem.
-fn words(s: &str) -> Vec<String> {
-    let mut v: Vec<String> =
-        tokens(s).into_iter().filter(|w| !STOPWORDS.contains(&w.as_str())).map(|w| stem(&w)).collect();
-    v.sort();
-    v.dedup();
-    v
-}
-
-fn stem(w: &str) -> String {
-    for suf in ["ing", "ies", "es", "s", "ed"] {
-        if w.len() > suf.len() + 3 {
-            if let Some(base) = w.strip_suffix(suf) {
-                return if suf == "ies" { format!("{base}y") } else { base.to_string() };
-            }
-        }
-    }
-    w.to_string()
-}
-
-/// Share of the query's content words that appear in the document.
-pub fn similarity(query: &str, doc: &str) -> f64 {
-    let q = words(query);
-    if q.is_empty() {
-        return 0.0;
-    }
-    let d = words(doc);
-    let hit = q.iter().filter(|w| d.contains(w)).count();
-    hit as f64 / q.len() as f64
+/// Share of the query's meaning found in `doc`, against a background of other docs.
+#[cfg(test)]
+pub fn similarity_in(query: &str, doc: &str, background: &[String]) -> f64 {
+    let sets: Vec<std::collections::HashSet<String>> = background.iter().map(|d| term_set(d)).collect();
+    let idf = Idf::new(sets.iter());
+    text_similarity(&term_set(query), &term_set(doc), &idf)
 }
 
 /// The human-written part of an attempt body (no hidden block, no footer).
@@ -70,11 +48,16 @@ pub struct Candidate<'a> {
 
 /// Rank open attempts by similarity to a problem description.
 pub fn rank<'a>(attempts: &'a [Attempt], text: &str, scope_path: Option<&str>) -> Vec<Candidate<'a>> {
-    let mut c: Vec<Candidate> = attempts
+    let live: Vec<&Attempt> = attempts.iter().filter(|a| a.meta.state != State::Expired).collect();
+    let docs: Vec<std::collections::HashSet<String>> =
+        live.iter().map(|a| term_set(&format!("{}\n{}", a.title, problem_text(&a.body)))).collect();
+    let idf = Idf::new(docs.iter());
+    let q = term_set(text);
+    let mut c: Vec<Candidate> = live
         .iter()
-        .filter(|a| a.meta.state != State::Expired)
-        .map(|a| {
-            let mut score = similarity(text, &format!("{}\n{}", a.title, problem_text(&a.body)));
+        .zip(&docs)
+        .map(|(a, d)| {
+            let mut score = text_similarity(&q, d, &idf);
             if scope_path.is_some_and(|s| scope::related(&a.meta.scope, s)) {
                 score += 0.15;
             }
@@ -214,9 +197,11 @@ mod tests {
     #[test]
     fn similar_wording_matches() {
         let a = "Character faces render black on AMD";
-        assert!(similarity("oh, the faces of the characters are black", a) >= 0.99);
-        assert!(similarity("black faces on characters in cutscenes", a) >= 0.6);
-        assert!(similarity("audio crackles in menus", a) < 0.1);
+        let bg = vec![a.to_string(), "Audio crackles in menus".to_string(), "Save files corrupt".to_string()];
+        assert!(similarity_in("oh, the faces of the characters are black", a, &bg) >= 0.99);
+        assert!(similarity_in("black faces on characters in cutscenes", a, &bg) >= 0.6);
+        assert!(similarity_in("the screen goes dark on characters", a, &bg) >= 0.5);
+        assert!(similarity_in("audio crackles in menus", a, &bg) < 0.1);
     }
 
     #[test]

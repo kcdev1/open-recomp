@@ -22,7 +22,9 @@ pub struct Hit<'a> {
 }
 
 pub fn search<'a>(kb: &'a Kb, q: &Query) -> Vec<Hit<'a>> {
-    let terms: Vec<String> = tokens(&q.text).into_iter().filter(|t| !STOPWORDS.contains(&t.as_str())).collect();
+    let mut terms = crate::text::terms(&q.text);
+    terms.sort();
+    terms.dedup();
     let suspects = kb.suspects();
     let mut hits: Vec<Hit> = kb
         .visible()
@@ -52,23 +54,22 @@ pub fn search<'a>(kb: &'a Kb, q: &Query) -> Vec<Hit<'a>> {
 }
 
 fn score(f: &Finding, terms: &[String]) -> f64 {
-    let fields: [(f64, Vec<String>); 5] = [
-        (3.0, tokens(&f.subject)),
-        (2.0, tokens(&f.claim)),
-        (2.0, tokens(&f.scope)),
-        (1.0, tokens(&f.kind.to_string())),
-        (1.0, tokens(&f.body)),
+    use crate::text::{closeness, terms as norm};
+    let fields: [(f64, Vec<String>); 6] = [
+        (3.0, norm(&f.subject)),
+        (2.0, norm(&f.claim)),
+        (2.0, norm(&f.scope)),
+        (1.0, norm(&f.kind.to_string())),
+        (1.0, norm(&f.body)),
+        (3.0, tokens(&f.id)),
     ];
     let mut total = 0.0;
     let mut matched = 0;
     for t in terms {
         let mut best: f64 = 0.0;
         for (w, toks) in &fields {
-            if toks.iter().any(|x| x == t) {
-                best = best.max(*w);
-            } else if t.len() >= 4 && toks.iter().any(|x| x.starts_with(t.as_str())) {
-                best = best.max(w * 0.5);
-            }
+            let c = toks.iter().map(|x| closeness(t, x)).fold(0.0, f64::max);
+            best = best.max(w * c);
         }
         if best > 0.0 {
             matched += 1;
@@ -79,12 +80,7 @@ fn score(f: &Finding, terms: &[String]) -> f64 {
     total * (matched as f64 / terms.len() as f64)
 }
 
-/// Words that carry no meaning in a query ("the faces of the characters").
-pub const STOPWORDS: &[&str] = &[
-    "a", "an", "the", "of", "on", "in", "at", "to", "for", "with", "and", "or", "is", "are", "was", "were", "be", "it",
-    "its", "this", "that", "these", "my", "i", "we", "our", "when", "some", "all", "very", "so", "but", "not", "no",
-    "do", "does", "doing", "get", "gets", "got", "have", "has", "there", "they", "them", "oh", "like", "just",
-];
+pub use crate::text::STOPWORDS;
 
 /// Lowercase alphanumeric words, plus hex addresses kept whole (`0x8201a4f0`).
 pub fn tokens(s: &str) -> Vec<String> {
@@ -142,9 +138,12 @@ mod tests {
     #[test]
     fn stopwords_do_not_match() {
         let kb = kb();
+        let hits = search(&kb, &Query { text: "oh, the of the are when it is".into(), ..Default::default() });
+        // Only stopwords: an empty query lists everything instead of matching on noise.
+        assert_eq!(hits.len(), kb.visible().filter(|f| f.status != Status::Retracted).count());
         let hits =
             search(&kb, &Query { text: "oh, the faces of the characters are black".into(), ..Default::default() });
-        assert!(hits.is_empty(), "{:?}", hits.iter().map(|h| &h.finding.id).collect::<Vec<_>>());
+        assert_eq!(hits.len(), 1, "matches the finding about faces, not via stopwords");
     }
 
     #[test]

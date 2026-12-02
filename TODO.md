@@ -33,7 +33,8 @@
 - [ ] AI screening of finding PRs (coordinators' agents, or a free Actions model if available)
 - [ ] Reputation + new-contributor limits + rate limits
 - [ ] Pinning findings to commits + needs-recheck when pinned code changes
-- [ ] Semantic matching for check_problem (today: word overlap + the agent's own judgment)
+- [x] Smarter matching for check_problem and search: stemming, recomp synonyms, typo tolerance,
+      IDF weighting (crates/orc-kb/src/text.rs); embeddings still possible later
 
 ## Milestone 3 - web front end
 - [x] Live dashboard on GitHub Pages (web/: Vite + React + Tailwind + shadcn-style UI;

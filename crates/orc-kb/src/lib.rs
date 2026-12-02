@@ -16,6 +16,7 @@ pub mod game;
 pub mod scope;
 pub mod search;
 pub mod source;
+pub mod text;
 pub mod validate;
 
 pub use config::{Moderation, Policy, Project};
