@@ -53,6 +53,11 @@ ran `orc init` already ships the config for:
 | Cursor | `.cursor/mcp.json` | |
 | Copilot in VS Code | `.mcp.json` | |
 
+**Restart after setup.** Agents read MCP servers and hooks only when a session
+starts. If you ran `orc init` (or added the server) in this session, the
+open-recomp tools won't appear until the person restarts it in the project
+folder. Tell them plainly, in capitals, and keep using the `orc` CLI until then.
+
 Any other MCP client: register a local stdio server running `orc mcp` and
 point it at `AGENTS.md` for the rules. Outside an onboarded project:
 

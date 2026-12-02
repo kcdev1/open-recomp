@@ -513,6 +513,7 @@ fn run(cli: Cli) -> Result<()> {
             init(name, kb, scope, repo, coordinator)?;
             if !no_agent_files {
                 agentfiles::write(&std::env::current_dir()?)?;
+                print_restart_notice();
             }
         }
         Cmd::Sync => {
@@ -983,6 +984,22 @@ fn game(cmd: GameCmd) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Agents load MCP servers and hooks only when a session starts, so a session
+/// that was already open in this folder doesn't see open-recomp yet. Shouted,
+/// because missing it means the agent silently works without shared knowledge.
+fn print_restart_notice() {
+    use std::io::IsTerminal;
+    let (on, off) = if std::io::stdout().is_terminal() { ("\x1b[1m", "\x1b[0m") } else { ("", "") };
+    println!(
+        "\n{on}>>> RESTART YOUR AGENT SESSION NOW. <<<\n\
+         IT LOADS OPEN-RECOMP ONLY WHEN A SESSION STARTS.{off}\n\
+         Claude Code: /exit, then `claude --continue` here (desktop app: start a new session in this folder),\n\
+         approve the open-recomp MCP server, and check it with /mcp.\n\
+         Codex: quit, reopen here and trust the project. Other agents: reopen them in this folder.\n\
+         Agents running this: tell the person to restart; your tools won't appear in this session."
+    );
 }
 
 fn init(name: String, kb: String, scope: String, repo: Option<String>, coordinator: Option<String>) -> Result<()> {

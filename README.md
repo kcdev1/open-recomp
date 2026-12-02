@@ -44,7 +44,8 @@ orc init --name my-game-recomp --kb self --scope platform/x360/game/4d5307e6 \
 
 `orc init` also writes `AGENTS.md`/`CLAUDE.md`, `.mcp.json` and Claude Code
 hooks into the project (merging with what's there), so anyone who clones it and
-opens their agent is set up automatically. Guides your agent can follow:
+opens their agent is set up automatically. **Restart your agent session after
+`orc init`**: agents load MCP servers and hooks only when a session starts. Guides your agent can follow:
 [setup](docs/agents/setup.md), [add a game](docs/agents/add-a-game.md),
 [contribute to a game](docs/agents/contribute.md).
 

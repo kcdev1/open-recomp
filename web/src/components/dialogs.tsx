@@ -90,6 +90,7 @@ export function ContributeDialog({ hub, game }: { hub: string; game: Game }) {
     `gh auth login`,
     repo ? `gh repo fork ${repo} --clone && cd ${repo.split('/')[1]}` : `# clone the recomp's repository`,
     `orc init --name "${title.replace(/"/g, '')}" --kb ${hub} --scope ${game.scope}   # only if it has no .orc/ yet`,
+    `# THEN RESTART YOUR AGENT in this folder (Claude Code: /exit, claude --continue) so it loads open-recomp`,
     `orc check "what you want to work on"`,
   ].join('\n')
   return (
@@ -111,6 +112,9 @@ export function ContributeDialog({ hub, game }: { hub: string; game: Game }) {
           <TabsContent value="agent" className="space-y-4">
             <p className="text-sm text-muted-foreground">
               Open Claude Code or Codex in an empty folder and paste this. It installs what's needed (asking you first), clones the project and connects it.
+            </p>
+            <p className="text-sm font-semibold uppercase tracking-wide text-warning">
+              When it says so, restart the session in the project folder: the agent only loads open-recomp when a session starts.
             </p>
             <CopyBlock text={prompt} label="Prompt" mono={false} />
             {repo && (

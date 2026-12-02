@@ -30,6 +30,14 @@ supply their own legally obtained copy of the game; never download one.
   orc init --name "<game>" --kb openrecomp/open-recomp --scope <scope>
   ```
 
+- **After `orc init`, the session must be restarted.** Agents load MCP servers
+  and hooks only when a session starts, so the open-recomp tools won't appear
+  in the session that ran it. Stop and tell the person, in capitals so they
+  don't miss it, to restart (Claude Code: `/exit`, then `claude --continue`
+  in this folder; desktop app: a new session in this folder; Codex: reopen
+  and trust the project), approve the open-recomp MCP server, then come back.
+  Until then, use the `orc` CLI for the steps below.
+
 ## 4. Before writing any code
 
 1. `orc check "<what the person wants to work on>"` (or the `check_problem`
