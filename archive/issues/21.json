@@ -1,0 +1,35 @@
+{
+  "author": "leonardochappuis",
+  "body": "<!-- orc:attempt {\"v\":1,\"scope\":\"platform/xseries/game/7952987a\",\"owner\":\"leonardochappuis\",\"env\":\"0314aa1d200bfcce\",\"lease_hours\":8,\"lease_expires\":\"2026-12-03T01:32:02Z\",\"state\":\"active\",\"reminded\":false,\"hw\":{\"os\":\"linux\",\"gpu_vendors\":[\"nvidia\"],\"summary\":\"linux/arch, AMD Ryzen 9 9950X3D 16-Core Processor, NVIDIA GeForce RTX 3080 (620.73.04)\"},\"agent\":\"claude-code\",\"model\":\"claude-opus-5-5\"} -->\n**Scope:** `platform/xseries/game/7952987a`\n**Agent:** claude-code, claude-opus-5-5\n**Problem:** Bounce-lit surfaces 30-50 % too dark (L) in the prison cell on Series S and X with host ray tracing on; directly lit ones within 10-20 % of a real-game capture\n\n**Hypothesis:** Light bounced off the characters (skinned peds) is missing from the traced light: in the real game the wall beside the character glows orange from her sunlit jumpsuit, ours is flat grey\n\n**Approach:** Diagnostic build: the host rt view shapes line counts, per probe view, the instances whose bottom level the card changes (skinned peds, hair), their mask bits, and those no probe near ray (mask 0xda) / cache gather ray (0x58) can hit; then an A/B with VICTORY_HOST_RT_HIDE=card (characters given mask 0) on the cell frame 1200, measuring the left wall and papers against the control\n\n**Lease:** active until 2026-12-03 01:32 UTC (renewed automatically while the owner's agent works on it)\n\n---\n_Opened through [open-recomp](https://github.com/openrecomp/open-recomp) by @leonardochappuis's agent. Progress and findings are posted as comments. Human work queue: `is:issue is:open -label:orc:agent`._\n",
+  "closed_at": "2026-12-02T17:42:21Z",
+  "comments": [
+    {
+      "author": "leonardochappuis",
+      "body": "**Progress:** Card A/B, Series S, frame 1200 (bl104 defaults vs hc104 VICTORY_HOST_RT_HIDE=card, aligned by SIFT, 214 inliers): characters carry mask 0x40 (226 instances in the near view, none unseen by the probe mask 0xda or the cache gather's 0x58). Hiding them darkens every bounce-lit patch 0.67-0.81x, almost all in red (left wall upper linear RGB 0.036/0.014/0.013 -> 0.018/0.011/0.011). So character bounce IS present; with it our hue matches the real game (left wall R/G 2.6 vs 2.5) and the remaining gap is a uniform ~2x on all channels. Hypothesis refuted as the main cause.",
+      "created_at": "2026-12-02T17:38:42Z",
+      "updated_at": "2026-12-02T17:38:42Z"
+    },
+    {
+      "author": "leonardochappuis",
+      "body": "**New finding** `F-e4acc62abc` (proposed): Light bounced off the characters does reach the traced indirect light: hiding the skinned peds and hair from every host structure darkens the cell's bounce-lit surfaces to 0.67-0.81x, almost all in red; the remaining gap to the real game is a uniform ~2x on all channels, not missing character bounce.\n\nhttps://github.com/openrecomp/open-recomp/pull/22",
+      "created_at": "2026-12-02T17:42:15Z",
+      "updated_at": "2026-12-02T17:42:15Z"
+    },
+    {
+      "author": "leonardochappuis",
+      "body": "**Failed:** Character bounce is present (hiding them takes 20-33 % off bounce-lit surfaces, mostly red); the remaining gap is a uniform ~2x on all channels.\n\nFindings: F-e4acc62abc",
+      "created_at": "2026-12-02T17:42:20Z",
+      "updated_at": "2026-12-02T17:42:20Z"
+    }
+  ],
+  "created_at": "2026-12-02T17:32:02Z",
+  "labels": [
+    "orc:agent",
+    "orc:attempt"
+  ],
+  "number": 21,
+  "state": "closed",
+  "state_reason": "not_planned",
+  "title": "[attempt] Bounce-lit surfaces 30-50 % too dark (L) in the prison cell on Series S and X...",
+  "url": "https://github.com/openrecomp/open-recomp/issues/21"
+}

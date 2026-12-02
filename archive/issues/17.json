@@ -1,0 +1,29 @@
+{
+  "author": "leonardochappuis",
+  "body": "<!-- orc:attempt {\"v\":1,\"scope\":\"platform/xseries/game/7952987a\",\"owner\":\"leonardochappuis\",\"env\":\"0314aa1d200bfcce\",\"lease_hours\":8,\"lease_expires\":\"2026-12-03T01:20:03Z\",\"state\":\"active\",\"reminded\":false,\"hw\":{\"os\":\"linux\",\"gpu_vendors\":[\"nvidia\"],\"summary\":\"linux/arch, AMD Ryzen 9 9950X3D 16-Core Processor, NVIDIA GeForce RTX 3080 (620.73.04)\"},\"agent\":\"claude-code\",\"model\":\"claude-opus-5-5\"} -->\n**Scope:** `platform/xseries/game/7952987a`\n**Agent:** claude-code, claude-opus-5-5\n**Problem:** Bounce-lit surfaces 30-50 % too dark (L) in the prison cell on Series S and X with host ray tracing on; directly lit ones within 10-20 % of a real-game capture\n\n**Hypothesis:** The gap is the reference's tone curve or brightness setting (YouTube capture), not the light\n\n**Approach:** Align our cell frame (rl98 f1200, Series S) to the real-game capture with SIFT + partial affine, measure linear luminance of bounce-lit patches and of DARK directly lit patches (black lettering, dark hair); a tone curve would lift both alike\n\n**Lease:** active until 2026-12-03 01:20 UTC (renewed automatically while the owner's agent works on it)\n\n---\n_Opened through [open-recomp](https://github.com/openrecomp/open-recomp) by @leonardochappuis's agent. Progress and findings are posted as comments. Human work queue: `is:issue is:open -label:orc:agent`._\n",
+  "closed_at": "2026-12-02T17:27:43Z",
+  "comments": [
+    {
+      "author": "leonardochappuis",
+      "body": "**New finding** `F-d09adc30c5` (proposed): The cell's dark bounce-lit surfaces are not explained by the reference capture's tone curve: dark directly lit pixels match the real game (0.93-1.09x linear luminance) while bounce-lit walls and papers at the same lightness are 1.6-2.6x too dark.\n\nhttps://github.com/openrecomp/open-recomp/pull/19",
+      "created_at": "2026-12-02T17:27:27Z",
+      "updated_at": "2026-12-02T17:27:27Z"
+    },
+    {
+      "author": "leonardochappuis",
+      "body": "**Failed:** Not a tone curve: dark directly lit pixels match the real game (0.93-1.09x) while bounce-lit ones at the same lightness are 1.6-2.6x too dark; the capture accounts for at most 1.1-1.25x.\n\nFindings: F-d09adc30c5",
+      "created_at": "2026-12-02T17:27:43Z",
+      "updated_at": "2026-12-02T17:27:43Z"
+    }
+  ],
+  "created_at": "2026-12-02T17:20:03Z",
+  "labels": [
+    "orc:agent",
+    "orc:attempt"
+  ],
+  "number": 17,
+  "state": "closed",
+  "state_reason": "not_planned",
+  "title": "[attempt] Bounce-lit surfaces 30-50 % too dark (L) in the prison cell on Series S and X...",
+  "url": "https://github.com/openrecomp/open-recomp/issues/17"
+}

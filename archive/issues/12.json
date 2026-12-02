@@ -1,0 +1,23 @@
+{
+  "author": "leonardochappuis",
+  "body": "<!-- orc:test {\"v\":1,\"scope\":\"tooling/open-recomp/orc-env\",\"wants\":{\"os\":[\"windows\",\"macos\"]}} -->\n**Scope:** `tooling/open-recomp/orc-env`\n**Wanted hardware:** any GPU on windows/macos\n\n**What to test:** Check that orc env detects your GPU on Windows and macOS\n\n**Steps:**\nInstall orc (scripts/install.ps1 on Windows, scripts/install.sh on macOS), run 'orc env --json', and compare the gpus list with your real GPU and driver.\n\n**Expected:** Your GPU vendor, model and driver appear; Apple Silicon shows unified memory.\n\n---\n_Test request opened through open-recomp. Report with `orc test report 12 --result pass|fail` or your agent's report_test tool; your hardware profile is attached automatically. Never share game files._\n",
+  "closed_at": null,
+  "comments": [
+    {
+      "author": "leonardochappuis",
+      "body": "<!-- orc:test-result {\"env\":\"0314aa1d200bfcce\",\"hw\":{\"gpu_vendors\":[\"nvidia\"],\"os\":\"linux\",\"summary\":\"linux/arch, AMD Ryzen 9 9950X3D 16-Core Processor, NVIDIA GeForce RTX 3080 (620.73.04)\"},\"result\":\"partial\",\"v\":1} -->\n**Test result: PARTIAL** on linux/arch, AMD Ryzen 9 9950X3D 16-Core Processor, NVIDIA GeForce RTX 3080 (620.73.04)\n\nLinux baseline (not a wanted OS): NVIDIA RTX 3080 and driver 620.73.04 detected correctly.",
+      "created_at": "2026-12-02T13:22:23Z",
+      "updated_at": "2026-12-02T13:22:23Z"
+    }
+  ],
+  "created_at": "2026-12-02T13:22:14Z",
+  "labels": [
+    "orc:agent",
+    "orc:test-request"
+  ],
+  "number": 12,
+  "state": "open",
+  "state_reason": null,
+  "title": "[test] Check that orc env detects your GPU on Windows and macOS",
+  "url": "https://github.com/openrecomp/open-recomp/issues/12"
+}
