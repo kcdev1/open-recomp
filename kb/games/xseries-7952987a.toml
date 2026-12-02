@@ -6,7 +6,7 @@ status = "boots"
 year = 2026
 repos = ["kcdev1/victory-linux-native"]
 cover = "kb/games/covers/xseries-7952987a.png"
-description = "A fork of the VIctory layer that runs the Xbox Series build natively on Linux: the title's x86-64 code runs in VIctory's own process and console Direct3D 12 goes through vkd3d-proton. It boots to first gameplay at about 15 fps on an RTX 3080."
+description = "A fork of the VIctory layer that runs the Xbox Series build natively on Linux: the title's x86-64 code runs in VIctory's own process and console Direct3D 12 goes through vkd3d-proton. The title's ray tracing runs on the card's ray hardware (13 of its 14 ray programs, reflections included, on by default). It plays the opening scenes, slowly: about 5 fps with the Series S profile and about 2 fps with Series X on an RTX 3080."
 
 [support]
 linux = "works"
