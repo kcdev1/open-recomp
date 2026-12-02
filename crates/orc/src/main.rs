@@ -13,6 +13,7 @@ mod project;
 mod publish;
 mod recheck;
 mod requests;
+mod restore;
 mod review;
 mod state;
 mod testreq;
@@ -170,6 +171,20 @@ enum Cmd {
     Recheck,
     /// Reputation of everyone (or one login) in the knowledge base.
     Reputation { login: Option<String> },
+    /// Recreate archived issues (archive/issues) on a new tracker after a takedown or a move.
+    Restore {
+        /// Target repo (owner/name or host/owner/name).
+        #[arg(long)]
+        repo: String,
+        /// Archive directory.
+        #[arg(long, default_value = "archive/issues")]
+        from: PathBuf,
+        /// Also recreate closed issues (closed again after creation).
+        #[arg(long)]
+        all: bool,
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Snapshot GitHub issues and comments into archive/ (run by a scheduled Action).
     Archive {
         #[arg(long)]
@@ -680,6 +695,12 @@ fn run(cli: Cli) -> Result<()> {
                     if trusted { "yes" } else { "no" },
                     if r.quarantined { " (quarantined)" } else { "" }
                 );
+            }
+        }
+        Cmd::Restore { repo, from, all, dry_run } => {
+            let hours = Kb::load(&FsSource::new(std::env::current_dir()?)).policy.attempts.lease_default_hours;
+            for line in restore::run(&from, &repo, all, dry_run, hours)? {
+                println!("{line}");
             }
         }
         Cmd::Archive { repo, root } => {

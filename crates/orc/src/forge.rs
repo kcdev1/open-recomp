@@ -202,6 +202,7 @@ pub fn ensure_label(repo: &str, label: &str, color: &str, description: &str) -> 
         Some(id) => forgejo::request(host, "PATCH", &format!("repos/{name}/labels/{id}"), Some(&body))?,
         None => forgejo::request(host, "POST", &format!("repos/{name}/labels"), Some(&body))?,
     };
+    forgejo::forget_labels(host, name);
     Ok(())
 }
 
@@ -332,6 +333,13 @@ mod forgejo {
         let v = list(host, &format!("repos/{name}/labels?limit=50"))?;
         LABELS.lock().expect("lock").get_or_insert_with(HashMap::new).insert(key, v.clone());
         Ok(v)
+    }
+
+    /// Drop the cached label list after labels change.
+    pub fn forget_labels(host: &str, name: &str) {
+        if let Some(m) = LABELS.lock().expect("lock").as_mut() {
+            m.remove(&format!("{host}/{name}"));
+        }
     }
 
     pub fn label_id(host: &str, name: &str, label: &str) -> Result<Option<u64>> {
