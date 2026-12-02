@@ -11,6 +11,7 @@ mod mcp;
 mod pending;
 mod project;
 mod publish;
+mod recheck;
 mod requests;
 mod state;
 mod testreq;
@@ -146,6 +147,8 @@ enum Cmd {
     /// Save a Forgejo/Codeberg access token for HOST (read from stdin).
     /// GitHub uses `gh auth login` instead.
     Login { host: String },
+    /// Findings whose pinned code changed in this checkout since they were observed.
+    Recheck,
     /// Reputation of everyone (or one login) in the knowledge base.
     Reputation { login: Option<String> },
     /// Snapshot GitHub issues and comments into archive/ (run by a scheduled Action).
@@ -190,6 +193,10 @@ enum FindingCmd {
         /// Model id, if an agent produced it.
         #[arg(long)]
         model: Option<String>,
+        /// File the finding is about (repeatable); pinned to the current commit
+        /// so the finding gets flagged when the file changes.
+        #[arg(long = "pin")]
+        files: Vec<String>,
     },
     /// Record a reproduction of someone else's finding.
     Reproduce {
@@ -459,7 +466,8 @@ fn run(cli: Cli) -> Result<()> {
                 .collect::<Result<Vec<_>>>()?;
             let text = query.join(" ");
             let hits = search(&kb, &Query { text: text.clone(), scope: scope.clone(), statuses, limit });
-            print!("{}", context::hits_text(&hits));
+            let stale = c.stale(hits.iter().map(|h| h.finding));
+            print!("{}", recheck::annotate(&context::hits_text(&hits), &stale));
             let pend = c.pending();
             print!("{}", pending::text(&pending::matching(&pend, &text, scope.as_deref())));
         }
@@ -560,6 +568,18 @@ fn run(cli: Cli) -> Result<()> {
                 Err(e) => println!("saved, but {host} rejected it: {e}"),
             }
         }
+        Cmd::Recheck => {
+            let c = ctx()?;
+            let kb = c.kb()?;
+            let stale = c.stale(kb.visible());
+            if stale.is_empty() {
+                println!("no pinned findings have changed code here");
+            }
+            for (id, files) in &stale {
+                let f = kb.get(id).expect("from kb");
+                println!("{id} [{}] {}: {}\n    changed: {}", f.status, f.scope, f.subject, files.join(", "));
+            }
+        }
         Cmd::Reputation { login } => {
             let kb = ctx()?.kb()?;
             let mut people: Vec<_> = orc_kb::reputation::reputation(&kb).into_values().collect();
@@ -600,23 +620,34 @@ fn run(cli: Cli) -> Result<()> {
 fn finding(cmd: FindingCmd) -> Result<()> {
     let c = ctx()?;
     let p = match cmd {
-        FindingCmd::New { scope, subject, kind, claim, details, evidence, depends_on, attempt, agent, model } => {
-            publish::propose(
-                &c,
-                publish::NewFinding {
-                    scope: scope.unwrap_or_else(|| c.project.default_scope.clone()),
-                    subject,
-                    kind,
-                    claim,
-                    body: details,
-                    evidence: parse_evidence(&evidence)?,
-                    depends_on,
-                    attempt,
-                    agent: Some(agent),
-                    model,
-                },
-            )?
-        }
+        FindingCmd::New {
+            scope,
+            subject,
+            kind,
+            claim,
+            details,
+            evidence,
+            depends_on,
+            attempt,
+            agent,
+            model,
+            files,
+        } => publish::propose(
+            &c,
+            publish::NewFinding {
+                scope: scope.unwrap_or_else(|| c.project.default_scope.clone()),
+                subject,
+                kind,
+                claim,
+                body: details,
+                evidence: parse_evidence(&evidence)?,
+                depends_on,
+                attempt,
+                agent: Some(agent),
+                model,
+                files,
+            },
+        )?,
         FindingCmd::Reproduce { id, failed, notes, evidence } => {
             let r = if failed { ReproResult::NotReproduced } else { ReproResult::Reproduced };
             publish::reproduce(&c, &id, r, notes, parse_evidence(&evidence)?)?

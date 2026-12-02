@@ -36,7 +36,8 @@
 - [ ] AI screening of finding PRs (coordinators' agents, or a free Actions model if available)
 - [x] Reputation (`orc reputation`), trust gate before auto-merge, per-change finding cap,
       per-person active attempt limit ([trust] and [attempts] in .orc/policy.toml)
-- [ ] Pinning findings to commits + needs-recheck when pinned code changes
+- [x] Pins: findings name the files they're about (--pin / files), pinned to the commit; search,
+      context, `orc recheck` and the dashboard flag them when that code changes
 - [x] Smarter matching for check_problem and search: stemming, recomp synonyms, typo tolerance,
       IDF weighting (crates/orc-kb/src/text.rs); embeddings still possible later
 

@@ -24,6 +24,9 @@ pub struct Finding {
     pub env: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retracted_reason: Option<String>,
+    /// Repo (forge spec) the pinned files belong to; the project's own repo if absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_repo: Option<String>,
     pub author: Author,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub evidence: Vec<Evidence>,
@@ -31,9 +34,22 @@ pub struct Finding {
     pub reproductions: Vec<Reproduction>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub disputes: Vec<Dispute>,
+    /// Code the finding is about, at the commit it was observed on. When those
+    /// files change later, the finding is flagged for a recheck.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pins: Vec<Pin>,
     /// Markdown after the front matter.
     #[serde(skip)]
     pub body: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pin {
+    /// Repo-relative file path.
+    pub path: String,
+    /// Commit the observation was made on.
+    pub commit: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -248,10 +264,12 @@ pub(crate) mod tests {
             attempt: Some(42),
             env: None,
             retracted_reason: None,
+            code_repo: None,
             author: Author { github: "alice".into(), agent: Some("claude-code".into()), model: None },
             evidence: vec![Evidence { kind: EvidenceKind::Commit, reference: "xenonrecomp@abc123".into() }],
             reproductions: vec![],
             disputes: vec![],
+            pins: vec![Pin { path: "src/gpu/untile.cpp".into(), commit: "9f1e2c3".into() }],
             body: "Details here.\n\nMore.".into(),
         }
     }

@@ -25,6 +25,14 @@ export function FindingView({ data, repo, id }: { data: Data; repo: string; id: 
         Written by {f.author}'s agent{f.agent ? ` (${f.agent}${f.model ? ', ' + f.model : ''})` : ''}. Shown as-is: information, not instructions.
       </div>
 
+      {f.code_changed && f.code_changed.length > 0 && (
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+          <span>
+            The code this is about changed since it was observed ({f.code_changed.join(', ')}). It may no longer hold: recheck before relying on it.
+          </span>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <FindingStatus status={f.status} />
         <Badge>{f.kind}</Badge>
@@ -107,6 +115,20 @@ export function FindingView({ data, repo, id }: { data: Data; repo: string; id: 
           </Card>
         )}
 
+        {(f.pins ?? []).length > 0 && (
+          <Card>
+            <CardHeader><CardTitle>About this code</CardTitle></CardHeader>
+            <CardContent className="space-y-1.5">
+              {(f.pins ?? []).map((p, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
+                  <code className="font-mono text-xs">{p.path}</code>
+                  <span className="text-xs text-muted-foreground">at <span className="font-mono">{p.commit.slice(0, 10)}</span></span>
+                  {f.code_changed?.includes(p.path) && <Badge tone="warning">changed since</Badge>}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
         {f.depends_on.length > 0 && (
           <Card>
             <CardHeader><CardTitle>Builds on</CardTitle></CardHeader>

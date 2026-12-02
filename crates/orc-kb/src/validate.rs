@@ -182,6 +182,29 @@ fn check_finding(kb: &Kb, path: &str, f: &Finding, r: &mut Report) {
         len(r, path, "retracted_reason", reason, 3, MAX_SHORT);
     }
     env_ref(kb, r, path, f.env.as_deref());
+    if f.pins.len() > 20 {
+        r.err(at("at most 20 pins"));
+    }
+    for p in &f.pins {
+        let path_ok = !p.path.is_empty()
+            && p.path.len() <= 200
+            && !p.path.starts_with('/')
+            && !p.path.split('/').any(|s| s.is_empty() || s == "." || s == "..")
+            && !p.path.chars().any(|c| c.is_control() || c == '\\');
+        let commit_ok = (7..=40).contains(&p.commit.len()) && p.commit.bytes().all(|b| b.is_ascii_hexdigit());
+        if !path_ok || !commit_ok {
+            r.err(at(&format!("pin {:?}@{:?} must be a repo-relative path and a commit hash", p.path, p.commit)));
+        }
+    }
+    if let Some(c) = &f.code_repo {
+        let (host, name) = c.split_once('/').map(|_| (c.as_str(), c.as_str())).unwrap_or(("", ""));
+        let ok = !host.is_empty()
+            && name.len() <= 200
+            && c.bytes().all(|b| b.is_ascii_alphanumeric() || b"/._-:".contains(&b));
+        if !ok {
+            r.err(at("code_repo must be owner/name or host/owner/name"));
+        }
+    }
 
     let mut seen = BTreeSet::new();
     for d in &f.depends_on {
@@ -357,7 +380,7 @@ fn changed_finding(path: &str, old: &Finding, new: &Finding, pr_author: Option<&
     }
 
     // Content edits: only the author, only while still proposed.
-    if content(old) != content(new) {
+    if content(old) != content(new) || old.pins != new.pins || old.code_repo != new.code_repo {
         if old.status != Status::Proposed {
             r.human(at("content edited after it left proposed"));
         } else if !by_author && pr_author.is_some() {

@@ -14,6 +14,11 @@ export function FindingRow({ f, data }: { f: Finding; data: Data }) {
           <span className="font-semibold">{f.subject}</span>
           <FindingStatus status={f.status} />
           <Badge>{f.kind}</Badge>
+          {f.code_changed && f.code_changed.length > 0 && (
+            <Badge tone="warning">
+              <AlertTriangle className="size-3" /> code changed
+            </Badge>
+          )}
           {f.suspect && (
             <Badge tone="danger">
               <AlertTriangle className="size-3" /> suspect

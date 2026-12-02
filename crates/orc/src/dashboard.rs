@@ -199,6 +199,7 @@ impl Data {
         }
 
         let suspects = kb.suspects();
+        let stale = crate::recheck::stale(&src.root, src.repo.as_deref(), kb.visible());
         for f in kb.visible() {
             let path = format!("{}/{}.md", orc_kb::FINDINGS_DIR, f.id);
             self.findings.push(json!({
@@ -209,6 +210,7 @@ impl Data {
                 "evidence": f.evidence, "suspect": suspects.contains(&f.id),
                 "reproductions": f.reproductions, "disputes": f.disputes,
                 "retracted_reason": f.retracted_reason,
+                "pins": f.pins, "code_changed": stale.get(&f.id),
                 "body": truncate(&f.body, MAX_BODY), "url": blob(&path),
             }));
             self.event(&f.created, "finding", &repo, &f.author.github, &f.subject, json!({ "finding": f.id }));

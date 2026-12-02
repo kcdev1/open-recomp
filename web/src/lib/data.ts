@@ -14,6 +14,7 @@ export type Finding = {
   created: string; author: string; agent?: string | null; model?: string | null; env?: string | null
   attempt?: number | null; depends_on: string[]; evidence: Evidence[]; suspect: boolean
   reproductions: Reproduction[]; disputes: Dispute[]; retracted_reason?: string | null; body: string; url?: string | null
+  pins?: { path: string; commit: string }[]; code_changed?: string[] | null
 }
 
 export type Attempt = {

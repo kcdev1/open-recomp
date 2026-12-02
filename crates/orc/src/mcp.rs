@@ -175,7 +175,8 @@ fn tools() -> Vec<Value> {
                 "evidence": evidence_schema(),
                 "depends_on": { "type": "array", "items": { "type": "string" } },
                 "attempt": number,
-                "model": { "type": "string", "description": "Model id you are running as" }
+                "model": { "type": "string", "description": "Model id you are running as" },
+                "files": { "type": "array", "items": { "type": "string" }, "description": "Repo-relative files this is about; pinned to the current commit so the finding is flagged when they change" }
             }), &["subject", "kind", "claim"]),
         tool("reproduce", "Record that you independently checked someone else's finding (on your hardware).",
             json!({
@@ -280,7 +281,10 @@ pub fn call(ctx: &Ctx, name: &str, a: &Value, client: Option<&str>) -> Result<St
             };
             let pend = ctx.pending();
             let pending_text = crate::pending::text(&crate::pending::matching(&pend, &q.text, q.scope.as_deref()));
-            format!("{}\n\n{}\n{pending_text}", context::PREAMBLE, context::hits_text(&search(&kb, &q)))
+            let hits = search(&kb, &q);
+            let stale = ctx.stale(hits.iter().map(|h| h.finding));
+            let found = crate::recheck::annotate(&context::hits_text(&hits), &stale);
+            format!("{}\n\n{found}\n{pending_text}", context::PREAMBLE)
         }
         "check_problem" => crate::check::check(ctx, req(a, "description")?, s(a, "scope"))?,
         "context_for" => {
@@ -316,6 +320,7 @@ pub fn call(ctx: &Ctx, name: &str, a: &Value, client: Option<&str>) -> Result<St
                     attempt: a.get("attempt").and_then(Value::as_u64),
                     agent: client.map(String::from).or_else(|| crate::hooks::current_session().0),
                     model: s(a, "model").map(String::from).or_else(|| crate::hooks::current_session().1),
+                    files: strings(a, "files"),
                 },
             )?;
             pretty(out)

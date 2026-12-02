@@ -21,7 +21,7 @@ pub mod text;
 pub mod validate;
 
 pub use config::{Moderation, Policy, Project};
-pub use finding::{Author, Dispute, Evidence, EvidenceKind, Finding, Kind, ReproResult, Reproduction, Status};
+pub use finding::{Author, Dispute, Evidence, EvidenceKind, Finding, Kind, Pin, ReproResult, Reproduction, Status};
 pub use game::{Game, GameStatus, GAMES_DIR};
 pub use source::{FileSource, FsSource, GitSource};
 

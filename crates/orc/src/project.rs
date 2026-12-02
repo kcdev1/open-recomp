@@ -12,6 +12,8 @@ const SYNC_EVERY: Duration = Duration::from_secs(10 * 60);
 #[derive(Clone)]
 pub struct Ctx {
     pub project: Project,
+    /// Where `.orc/project.toml` lives: the project's code checkout.
+    pub project_dir: PathBuf,
     pub mode: Mode,
 }
 
@@ -47,9 +49,9 @@ impl Ctx {
         } else if let Some(repo) = project.kb_repo() {
             Mode::GitHub { repo: repo.to_string(), clone: data_dir().join("kb").join(repo) }
         } else {
-            Mode::Local { root: project_dir }
+            Mode::Local { root: project_dir.clone() }
         };
-        Ctx { project, mode }
+        Ctx { project, project_dir, mode }
     }
 
     pub fn repo(&self) -> Result<&str> {
@@ -95,6 +97,14 @@ impl Ctx {
         git(Some(clone), &["reset", "--quiet", "--hard", "origin/HEAD"])?;
         crate::pending::fetch(repo, clone);
         Ok(())
+    }
+
+    /// Findings whose pinned code changed in this checkout: id -> files.
+    pub fn stale<'a>(
+        &self,
+        findings: impl Iterator<Item = &'a orc_kb::Finding>,
+    ) -> std::collections::BTreeMap<String, Vec<String>> {
+        crate::recheck::stale(&self.project_dir, self.project.repo.as_deref(), findings)
     }
 
     /// Findings waiting in open pull requests (see `pending`).

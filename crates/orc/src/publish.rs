@@ -27,6 +27,8 @@ pub struct NewFinding {
     pub attempt: Option<u64>,
     pub agent: Option<String>,
     pub model: Option<String>,
+    /// Files (in the project's checkout) the finding is about; pinned to HEAD.
+    pub files: Vec<String>,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -72,6 +74,9 @@ pub fn propose(ctx: &Ctx, nf: NewFinding) -> Result<Published> {
     let mut files = BTreeMap::new();
     let env = env_files(&kb, &mut files);
     let created = now();
+    let pins = crate::recheck::pins_for(&ctx.project_dir, &nf.files)?;
+    // Pins refer to the project's code; name that repo when it isn't the knowledge repo.
+    let code_repo = if pins.is_empty() || ctx.project.kb == "self" { None } else { ctx.project.repo.clone() };
     let f = Finding {
         id: finding::new_id(&who, &created, &nf.claim),
         scope: nf.scope,
@@ -84,10 +89,12 @@ pub fn propose(ctx: &Ctx, nf: NewFinding) -> Result<Published> {
         attempt: nf.attempt,
         env: Some(env),
         retracted_reason: None,
+        code_repo,
         author: Author { github: who.clone(), agent: nf.agent, model: nf.model },
         evidence: nf.evidence,
         reproductions: vec![],
         disputes: vec![],
+        pins,
         body: nf.body,
     };
     files.insert(format!("{FINDINGS_DIR}/{}.md", f.id), f.render());
