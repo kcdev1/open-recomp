@@ -97,6 +97,8 @@ pub fn build(root: &Path, hub_repo: Option<&str>, site: &Path, out: &Path, offli
         "requests": d.requests,
         "people": d.people.into_values().collect::<Vec<_>>(),
         "moderation": d.moderation,
+        "pulls": d.pulls,
+        "merged": d.merged,
         "envs": d.envs,
         "activity": d.activity,
         "warnings": warnings,
@@ -129,6 +131,8 @@ struct Data {
     problems: Vec<Value>,
     requests: Vec<Value>,
     people: BTreeMap<String, Value>,
+    pulls: Vec<Value>,
+    merged: Vec<Value>,
     moderation: Vec<Value>,
     envs: Map<String, Value>,
     activity: Vec<Value>,
@@ -293,6 +297,38 @@ impl Data {
                 "sub_issues": v["sub_issues_summary"],
             }));
         }
+
+        // Pull requests for the coordinator queue: open ones, and recent
+        // merges of knowledge changes (to roll back if needed).
+        let pr = |v: &Value| {
+            let labels: Vec<Value> =
+                v["labels"].as_array().into_iter().flatten().filter_map(|l| l.get("name").cloned()).collect();
+            let body = s(v, "body");
+            let kind = if body.contains("<!-- orc:finding") {
+                "finding"
+            } else if body.contains("<!-- orc:game") {
+                "game"
+            } else {
+                "other"
+            };
+            json!({
+                "repo": repo, "number": v["number"], "title": v["title"], "url": v["html_url"],
+                "author": v["user"]["login"], "created_at": v["created_at"], "merged_at": v["merged_at"],
+                "draft": v["draft"], "labels": labels, "kind": kind,
+            })
+        };
+        let open_prs = gh::api("GET", &format!("repos/{repo}/pulls?state=open&per_page=100"), None)?;
+        self.pulls.extend(open_prs.as_array().into_iter().flatten().map(pr));
+        let closed =
+            gh::api("GET", &format!("repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=30"), None)?;
+        self.merged.extend(
+            closed
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|v| !v["merged_at"].is_null() && s(v, "body").contains("<!-- orc:"))
+                .map(pr),
+        );
 
         // Unapproved "Add a game" submissions, for the Unfiltered page.
         let reqs = gh::api(

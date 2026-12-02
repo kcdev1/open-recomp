@@ -34,12 +34,25 @@ export type GameRequest = {
   repo: string; number: number; url: string; title: string; author: string; created_at: string; comments: number
   game: Game | null; errors: string[]; name?: string | null; console?: string | null
 }
+export type Person = {
+  repo: string; login: string; score: number; findings: number; verified: number; reproduced: number
+  disputed: number; retracted: number; reviews_given: number; quarantined: boolean; trusted: boolean; coordinator: boolean
+}
+export type Pull = {
+  repo: string; number: number; title: string; url: string; author: string; created_at: string; merged_at?: string | null
+  draft?: boolean; labels: string[]; kind: 'finding' | 'game' | 'other'
+}
+export type Moderation = {
+  repo: string; coordinators: string[]; quarantined_users: string[]; quarantined_findings: string[]
+  max_active_attempts: number; trust: { auto_merge_after: number; min_reputation: number; max_new_findings_per_change: number }
+}
 export type ActivityEvent = { time: string; type: string; repo: string; who: string; text: string; target: { finding?: string; attempt?: number; url?: string; reason?: string } }
 export type Project = { repo: string; name: string; url?: string | null; findings: number; games: number }
 
 export type Data = {
   generated_at: string; hub?: string | null; projects: Project[]; games: Game[]; findings: Finding[]
   attempts: Attempt[]; closed_attempts: ClosedAttempt[]; problems: Problem[]; requests?: GameRequest[]; envs: Record<string, Hw>
+  people?: Person[]; pulls?: Pull[]; merged?: Pull[]; moderation?: Moderation[]
   activity: ActivityEvent[]; warnings: string[]
 }
 

@@ -50,7 +50,8 @@
 - [x] `orc init` writes AGENTS.md/CLAUDE.md, .mcp.json and hooks for forks
 - [ ] Faster rebuilds (prebuilt orc instead of compiling in the Action)
 - [x] Finding details rendered as Markdown (no raw HTML, https links only, no images)
-- [ ] Coordinator dashboard: needs-human queue, quarantine, rollback
+- [x] Review page: needs-human PRs, game requests, disputed/suspect findings, attempt limits,
+      expired attempts, recent merges to revert, moderation, contributor reputation
 - [ ] Test request queue for testers
 - [ ] Game metadata and cover art from an open game database (user upload already works
       as the fallback). Candidates to evaluate (check ToS/licensing,
