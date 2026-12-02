@@ -62,7 +62,7 @@ jobs:
           fi
           site="https://${CODEBERG_REPO%%/*}.codeberg.page/${CODEBERG_REPO#*/}/"
           if docker run --rm -e GIT_PAGES_TOKEN -v "$PWD/_site:/site:ro" \
-               codeberg.org/git-pages/git-pages-cli:v1.13.1 "$site" --upload-dir /site --comment "$GITHUB_SHA"; then
+               codeberg.org/git-pages/git-pages-cli:1.13.1 "$site" --upload-dir /site --comment "$GITHUB_SHA"; then
             echo "Codeberg Pages: $site"
           else
             echo "::warning::could not update Codeberg Pages"
