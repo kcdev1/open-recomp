@@ -31,7 +31,17 @@ pub struct SessionInfo {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Tracked {
     pub last_renew: DateTime<Utc>,
+    /// Last real work on it from this machine: opened, progress note, finding.
+    #[serde(default)]
+    pub last_activity: Option<DateTime<Utc>>,
+    /// Last time the agent was asked to post progress or close it.
+    #[serde(default)]
+    pub last_nudge: Option<DateTime<Utc>>,
 }
+
+/// Ask for progress after this long without activity, at most once a day.
+pub const NUDGE_AFTER: Duration = Duration::hours(6);
+pub const NUDGE_EVERY: Duration = Duration::hours(24);
 
 fn key(repo: &str, n: u64) -> String {
     format!("{repo}#{n}")
@@ -57,14 +67,51 @@ impl LocalState {
         Ok(())
     }
 
+    /// Lease renewed (keeps the activity history).
     pub fn track(&mut self, repo: &str, n: u64) {
-        self.attempts.insert(key(repo, n), Tracked { last_renew: Utc::now() });
+        let now = Utc::now();
+        self.attempts.entry(key(repo, n)).and_modify(|t| t.last_renew = now).or_insert(Tracked {
+            last_renew: now,
+            last_activity: Some(now),
+            last_nudge: None,
+        });
+    }
+
+    /// Real work happened on the attempt.
+    pub fn active(&mut self, repo: &str, n: u64) {
+        let now = Utc::now();
+        let t = self.attempts.entry(key(repo, n)).or_insert(Tracked {
+            last_renew: now - RENEW_EVERY,
+            last_activity: None,
+            last_nudge: None,
+        });
+        t.last_activity = Some(now);
+    }
+
+    /// Attempts quiet for NUDGE_AFTER and not nudged in NUDGE_EVERY.
+    pub fn to_nudge(&self, repo: &str, now: DateTime<Utc>) -> Vec<(u64, Duration)> {
+        let prefix = format!("{repo}#");
+        self.attempts
+            .iter()
+            .filter_map(|(k, t)| {
+                let n: u64 = k.strip_prefix(&prefix)?.parse().ok()?;
+                let quiet = now - t.last_activity.unwrap_or(t.last_renew - NUDGE_AFTER);
+                let nudged_recently = t.last_nudge.is_some_and(|x| now - x < NUDGE_EVERY);
+                (quiet >= NUDGE_AFTER && !nudged_recently).then_some((n, quiet))
+            })
+            .collect()
+    }
+
+    pub fn nudged(&mut self, repo: &str, n: u64) {
+        if let Some(t) = self.attempts.get_mut(&key(repo, n)) {
+            t.last_nudge = Some(Utc::now());
+        }
     }
 
     /// Activity on an attempt (a note, a finding) means this machine works on
     /// it: start tracking it (due for renewal at the next Stop hook).
     pub fn touch(&mut self, repo: &str, n: u64) {
-        self.attempts.entry(key(repo, n)).or_insert(Tracked { last_renew: Utc::now() - RENEW_EVERY });
+        self.active(repo, n);
     }
 
     pub fn untrack(&mut self, repo: &str, n: u64) {
@@ -109,6 +156,15 @@ mod tests {
         let now = Utc::now();
         assert!(s.due("o/r", now).is_empty());
         assert_eq!(s.due("o/r", now + Duration::minutes(61)), vec![1]);
+        // Activity and nudges.
+        let later = now + Duration::hours(7);
+        assert_eq!(s.to_nudge("o/r", later).len(), 1, "quiet for 7h after opening");
+        s.nudged("o/r", 1);
+        assert!(s.to_nudge("o/r", later).is_empty(), "only once a day");
+        s.active("o/r", 1);
+        assert!(s.to_nudge("o/r", Utc::now() + Duration::hours(1)).is_empty(), "fresh activity resets the clock");
+        s.track("o/r", 1);
+        assert!(s.attempts["o/r#1"].last_activity.is_some(), "renewal keeps activity");
         s.record_session("/w/game", Some("codex".into()), Some("gpt-5-codex".into()));
         assert_eq!(s.session_for("/w/game/src").unwrap().model.as_deref(), Some("gpt-5-codex"));
         assert!(s.session_for("/w/other").is_none());

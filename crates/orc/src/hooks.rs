@@ -16,6 +16,8 @@ struct HookInput {
     cwd: PathBuf,
     agent: Option<String>,
     model: Option<String>,
+    /// Claude Code sets this when the agent is already continuing because of a Stop hook.
+    stop_hook_active: bool,
 }
 
 fn read_input(agent_flag: Option<String>) -> Option<HookInput> {
@@ -33,7 +35,12 @@ fn read_input(agent_flag: Option<String>) -> Option<HookInput> {
         None
     };
     let model = v["model"].as_str().or_else(|| v["model"]["id"].as_str());
-    Some(HookInput { cwd, agent: clean_ident(agent_flag.as_deref().or(guessed)), model: clean_ident(model) })
+    Some(HookInput {
+        cwd,
+        agent: clean_ident(agent_flag.as_deref().or(guessed)),
+        model: clean_ident(model),
+        stop_hook_active: v["stop_hook_active"].as_bool().unwrap_or(false),
+    })
 }
 
 /// Cut to `max` characters on a line boundary, saying so.
@@ -79,11 +86,35 @@ pub fn session_start(agent: Option<String>, max_chars: Option<usize>) {
     println!("{out}");
 }
 
-/// Stop: renew leases of attempts this machine is working on (hourly).
+/// Stop: renew leases of attempts this machine is working on (hourly), and
+/// once a day ask the agent to record progress on attempts gone quiet.
 pub fn stop(agent: Option<String>) {
     let Some(input) = read_input(agent) else { return };
     let Ok(ctx) = Ctx::discover(&input.cwd) else { return };
     let Ok(repo) = ctx.repo() else { return };
+    // Only Claude Code documents `decision: block` on Stop; others get the reminder in context.
+    if input.agent.as_deref() == Some("claude-code") && !input.stop_hook_active {
+        for (n, quiet) in LocalState::load().to_nudge(repo, Utc::now()) {
+            let title = match attempts::get(repo, n) {
+                Ok((a, v)) if v["state"] != "closed" => a.title,
+                Ok(_) | Err(_) => {
+                    // Closed or gone: stop tracking it.
+                    let _ = LocalState::update(|s| s.untrack(repo, n));
+                    continue;
+                }
+            };
+            let _ = LocalState::update(|s| s.nudged(repo, n));
+            let reason = format!(
+                "open-recomp: your attempt #{n} ({}) has had no progress noted for {}h. Before finishing, post a \
+                 one-line progress note (note_attempt) or, if you're done or it failed, close it with an outcome \
+                 (close_attempt), then stop.",
+                title.trim_start_matches("[attempt] "),
+                quiet.num_hours()
+            );
+            println!("{}", json!({ "decision": "block", "reason": reason }));
+            break;
+        }
+    }
     let due = LocalState::load().due(repo, Utc::now());
     if due.is_empty() {
         return;

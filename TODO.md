@@ -26,7 +26,8 @@
 - [x] Prebuilt `orc` release binaries (release workflow; scripts/install.sh, install.ps1)
 - [x] Works with any MCP agent: context in MCP instructions, leases renewed by `orc mcp`;
       `orc init` writes config for OpenCode, Gemini CLI (hooks), Cursor and Copilot too
-- [ ] Session end: ask the agent to record an outcome for open attempts
+- [x] Quiet attempts: Claude Code's Stop hook asks once a day for progress or an outcome after 6h
+      without activity; every agent's context carries the same reminder
 - [x] Findings in open PRs show in search, context and check_problem as "pending" (orc sync fetches PR heads)
 
 ## Milestone 2 - trust and moderation

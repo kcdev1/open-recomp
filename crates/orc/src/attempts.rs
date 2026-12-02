@@ -323,7 +323,10 @@ pub fn open(repo: &str, policy: &Policy, a: OpenArgs) -> Result<Attempt> {
             eprintln!("orc: could not attach as sub-issue of #{parent} ({e}); linked in the body instead");
         }
     }
-    LocalState::update(|s| s.track(repo, attempt.number))?;
+    LocalState::update(|s| {
+        s.track(repo, attempt.number);
+        s.active(repo, attempt.number);
+    })?;
     Ok(attempt)
 }
 

@@ -95,7 +95,11 @@ pub fn for_scope_with(
             if let Some(me) = me {
                 let mine: Vec<&Attempt> = all.iter().filter(|a| a.author.eq_ignore_ascii_case(me)).collect();
                 if !mine.is_empty() {
-                    let _ = write!(s, "Your attempts:\n{}\n", attempts_text(&mine));
+                    let _ = write!(
+                        s,
+                        "Your attempts (post progress with note_attempt as you go; close with an outcome when done, even if it failed):\n{}\n",
+                        attempts_text(&mine)
+                    );
                 }
             }
         }
