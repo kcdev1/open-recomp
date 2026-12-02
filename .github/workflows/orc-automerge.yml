@@ -13,6 +13,20 @@ name: orc auto-merge
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
+  # `orc sweep` dispatches this for PRs whose pull_request_target run never
+  # happened (GitHub outages drop events) or failed. Same checks either way.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: number
+      sha:
+        description: Head commit the run is for (only labels the run)
+        required: false
+        type: string
+
+run-name: auto-merge PR ${{ github.event.pull_request.number || inputs.pr }} at ${{ github.event.pull_request.head.sha || inputs.sha }}
 
 permissions:
   contents: write
@@ -21,19 +35,51 @@ permissions:
   models: read  # advisory AI screen (GitHub Models); see docs/DESIGN.md
 
 concurrency:
-  group: orc-automerge-${{ github.event.pull_request.number }}
+  group: orc-automerge-${{ github.event.pull_request.number || inputs.pr }}
   cancel-in-progress: true
 
 jobs:
+  resolve:
+    # The PR's current state, whichever way this run started.
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      eligible: ${{ steps.pr.outputs.eligible }}
+      number: ${{ steps.pr.outputs.number }}
+      author: ${{ steps.pr.outputs.author }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+      base_sha: ${{ steps.pr.outputs.base_sha }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          gh api "repos/$REPO/pulls/$PR" > pr.json
+          # Findings may merge automatically; game entries always end up labeled for a maintainer.
+          eligible=$(jq -r --arg def "$DEFAULT_BRANCH" '
+            .state == "open" and .base.ref == $def and
+            ((.body // "") | (contains("<!-- orc:finding") or contains("<!-- orc:game")))' pr.json)
+          {
+            echo "eligible=$eligible"
+            echo "number=$(jq -r .number pr.json)"
+            echo "author=$(jq -r .user.login pr.json)"
+            echo "head_sha=$(jq -r .head.sha pr.json)"
+            echo "base_sha=$(jq -r .base.sha pr.json)"
+          } >> "$GITHUB_OUTPUT"
+
   automerge:
-    # Findings may merge automatically; game entries always end up labeled for a maintainer.
-    if: contains(github.event.pull_request.body, '<!-- orc:finding') || contains(github.event.pull_request.body, '<!-- orc:game')
+    needs: resolve
+    if: needs.resolve.outputs.eligible == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out the base branch (trusted code only)
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ needs.resolve.outputs.base_sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
@@ -42,15 +88,22 @@ jobs:
         run: cargo build --release -p orc
       - name: Fetch the pull request as data (never checked out or executed)
         env:
-          PR: ${{ github.event.pull_request.number }}
-        run: git fetch --no-tags origin "+refs/pull/${PR}/head:refs/orc/pr"
+          PR: ${{ needs.resolve.outputs.number }}
+          HEAD_SHA: ${{ needs.resolve.outputs.head_sha }}
+        run: |
+          # The PR ref can lag a few seconds behind the event.
+          for i in 1 2 3 4 5 6; do
+            git fetch --no-tags origin "+refs/pull/${PR}/head:refs/orc/pr" && break
+            sleep $((i * 5))
+          done
+          test "$(git rev-parse refs/orc/pr)" = "$HEAD_SHA" || { echo "PR head moved; the next run handles it"; exit 1; }
       - name: Validate and merge
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR: ${{ needs.resolve.outputs.number }}
+          PR_AUTHOR: ${{ needs.resolve.outputs.author }}
+          HEAD_SHA: ${{ needs.resolve.outputs.head_sha }}
+          BASE_SHA: ${{ needs.resolve.outputs.base_sha }}
           REPO: ${{ github.repository }}
           SCREEN_MODEL: ${{ vars.ORC_SCREEN_MODEL }}
           SCREEN_URL: ${{ vars.ORC_SCREEN_URL }}

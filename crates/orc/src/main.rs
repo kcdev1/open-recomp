@@ -1,6 +1,7 @@
 mod agentfiles;
 mod archive;
 mod attempts;
+mod catchup;
 mod check;
 mod context;
 mod covers;
@@ -61,6 +62,9 @@ enum Cmd {
         /// Don't write AGENTS.md, CLAUDE.md, .mcp.json and Claude Code hooks.
         #[arg(long)]
         no_agent_files: bool,
+        /// gh account orc acts as in this checkout (see `orc account`).
+        #[arg(long)]
+        github_account: Option<String>,
     },
     /// Refresh orc's clone of the knowledge repo.
     Sync,
@@ -154,7 +158,8 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// Remind, expire and close attempts (run by the scheduled Action).
+    /// Remind, expire and close attempts, and re-run auto-merge for knowledge
+    /// PRs it missed (run by the scheduled Action).
     Sweep {
         #[arg(long)]
         repo: String,
@@ -163,6 +168,16 @@ enum Cmd {
         root: Option<PathBuf>,
         #[arg(long)]
         dry_run: bool,
+    },
+    /// Show or set which GitHub account orc acts as in this checkout
+    /// (attempts, findings, comments). Stored in .orc/local.toml, never
+    /// committed. Without it, orc uses gh's active login.
+    Account {
+        /// gh login to use here (it must be signed in with `gh auth login`).
+        login: Option<String>,
+        /// Go back to gh's active login.
+        #[arg(long, conflicts_with = "login")]
+        clear: bool,
     },
     /// Save a Forgejo/Codeberg access token for HOST (read from stdin).
     /// GitHub uses `gh auth login` instead.
@@ -509,7 +524,12 @@ fn run(cli: Cli) -> Result<()> {
                 println!("{}  [{}]", env.summary(), env.fingerprint());
             }
         }
-        Cmd::Init { name, kb, scope, repo, coordinator, no_agent_files } => {
+        Cmd::Init { name, kb, scope, repo, coordinator, no_agent_files, github_account } => {
+            if let Some(a) = &github_account {
+                set_account(&std::env::current_dir()?, Some(a))?;
+            } else {
+                project::apply_local(&std::env::current_dir()?)?;
+            }
             init(name, kb, scope, repo, coordinator)?;
             if !no_agent_files {
                 agentfiles::write(&std::env::current_dir()?)?;
@@ -647,6 +667,28 @@ fn run(cli: Cli) -> Result<()> {
             let policy = Kb::load(&FsSource::new(root)).policy;
             for line in attempts::sweep(&repo, &policy, dry_run)? {
                 println!("{line}");
+            }
+            // A failure here shouldn't stop the attempt sweep, which already ran.
+            match catchup::run(&repo, dry_run, chrono::Utc::now()) {
+                Ok(lines) => lines.iter().for_each(|l| println!("{l}")),
+                Err(e) => eprintln!("could not check for missed auto-merge runs: {e}"),
+            }
+        }
+        Cmd::Account { login, clear } => {
+            let cwd = std::env::current_dir()?;
+            let dir = project::find_dir(&cwd).unwrap_or(cwd);
+            if clear {
+                set_account(&dir, None)?;
+                println!("orc now uses gh's active login here");
+            } else if let Some(l) = login {
+                set_account(&dir, Some(&l))?;
+            } else {
+                project::apply_local(&dir)?;
+                let who = forge::viewer(forge::GITHUB)?;
+                match forge::account() {
+                    Some(_) => println!("orc acts as @{who} here (set in {})", project::LOCAL_FILE),
+                    None => println!("orc acts as @{who} here (gh's active login)"),
+                }
             }
         }
         Cmd::Login { host } => {
@@ -981,6 +1023,29 @@ fn game(cmd: GameCmd) -> Result<()> {
                 let status = serde_json::to_value(g.status)?.as_str().unwrap_or_default().to_string();
                 println!("{:<8} {:<14} {:<12} {}", g.platform, g.id, status, g.name);
             }
+        }
+    }
+    Ok(())
+}
+
+/// Save (or clear) the account in .orc/local.toml after checking gh can act as it.
+fn set_account(dir: &std::path::Path, login: Option<&str>) -> Result<()> {
+    let mut local = project::Local::load(dir)?;
+    match login {
+        Some(l) => {
+            let l = l.trim().trim_start_matches('@');
+            forge::use_account(l)?;
+            let who = forge::viewer(forge::GITHUB)?;
+            if !who.eq_ignore_ascii_case(l) {
+                bail!("gh returned a token for @{who}, not @{l}");
+            }
+            local.github_account = Some(l.to_string());
+            local.save(dir)?;
+            println!("orc acts as @{who} in {} ({})", dir.display(), project::LOCAL_FILE);
+        }
+        None => {
+            local.github_account = None;
+            local.save(dir)?;
         }
     }
     Ok(())

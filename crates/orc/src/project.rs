@@ -36,6 +36,7 @@ impl Ctx {
             if file.is_file() {
                 let text = std::fs::read_to_string(&file)?;
                 let project: Project = toml::from_str(&text).with_context(|| format!("invalid {}", file.display()))?;
+                apply_local(d)?;
                 return Ok(Ctx::new(project, d.to_path_buf()));
             }
             dir = d.parent();
@@ -122,6 +123,56 @@ fn is_stale(p: &Path) -> bool {
         Ok(t) => SystemTime::now().duration_since(t).unwrap_or_default() > SYNC_EVERY,
         Err(_) => true,
     }
+}
+
+/// Personal settings for one checkout, never committed: `.orc/local.toml`.
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Local {
+    /// gh account orc acts as here, instead of gh's active login.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub github_account: Option<String>,
+}
+
+pub const LOCAL_FILE: &str = ".orc/local.toml";
+
+impl Local {
+    pub fn load(project_dir: &Path) -> Result<Local> {
+        let p = project_dir.join(LOCAL_FILE);
+        match std::fs::read_to_string(&p) {
+            Ok(text) => toml::from_str(&text).with_context(|| format!("invalid {}", p.display())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Local::default()),
+            Err(e) => Err(e).with_context(|| format!("reading {}", p.display())),
+        }
+    }
+
+    /// Write it, and make sure git ignores it.
+    pub fn save(&self, project_dir: &Path) -> Result<()> {
+        let p = project_dir.join(LOCAL_FILE);
+        std::fs::create_dir_all(p.parent().expect("has parent"))?;
+        std::fs::write(&p, toml::to_string(self)?)?;
+        let ignore = project_dir.join(".orc/.gitignore");
+        let cur = std::fs::read_to_string(&ignore).unwrap_or_default();
+        if !cur.lines().any(|l| l.trim() == "local.toml") {
+            let sep = if cur.is_empty() || cur.ends_with('\n') { "" } else { "\n" };
+            std::fs::write(&ignore, format!("{cur}{sep}local.toml\n"))?;
+        }
+        Ok(())
+    }
+}
+
+/// Nearest directory at or above `start` with `.orc/project.toml`.
+pub fn find_dir(start: &Path) -> Option<PathBuf> {
+    start.ancestors().find(|d| d.join(PROJECT_FILE).is_file()).map(Path::to_path_buf)
+}
+
+/// `ORC_GITHUB_ACCOUNT`, else `.orc/local.toml`, decides which gh account orc uses.
+pub fn apply_local(project_dir: &Path) -> Result<()> {
+    let from_env = std::env::var("ORC_GITHUB_ACCOUNT").ok().filter(|v| !v.trim().is_empty());
+    if let Some(a) = from_env.or(Local::load(project_dir)?.github_account) {
+        crate::forge::use_account(&a)?;
+    }
+    Ok(())
 }
 
 pub fn git(dir: Option<&Path>, args: &[&str]) -> Result<String> {

@@ -1,7 +1,9 @@
 name: orc sweep
 
 # Hourly: remind owners of attempts whose lease is nearly over, label expired
-# attempts, close attempts whose grace period ended. See docs/DESIGN.md.
+# attempts, close attempts whose grace period ended, and run auto-merge for
+# knowledge PRs whose own run never happened (GitHub outages drop events).
+# See docs/DESIGN.md.
 # Manual run: Actions > orc sweep > Run workflow (optionally as a dry run).
 
 on:
@@ -17,7 +19,8 @@ on:
 permissions:
   contents: read
   issues: write
-  actions: write
+  pull-requests: read
+  actions: write  # dispatches the dashboard, and auto-merge for PRs it missed
 
 concurrency:
   group: orc-sweep

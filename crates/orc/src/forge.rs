@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 pub const GITHUB: &str = "github.com";
 
@@ -101,8 +101,63 @@ fn route(path: &str) -> (&str, String) {
 
 // ---------- public API ----------
 
+// ---------- which GitHub account ----------
+
+static ACCOUNT: OnceLock<String> = OnceLock::new();
+static ACCOUNT_TOKEN: OnceLock<std::result::Result<String, String>> = OnceLock::new();
+
+/// Act as this gh account instead of the active login (set once, from
+/// `.orc/local.toml` or `ORC_GITHUB_ACCOUNT`). gh keeps several accounts;
+/// `gh auth login` adds one.
+pub fn use_account(login: &str) -> Result<()> {
+    let login = login.trim().trim_start_matches('@');
+    if login.is_empty() || !login.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        bail!("{login:?} is not a GitHub login");
+    }
+    if let Some(prev) = ACCOUNT.get() {
+        if prev != login {
+            bail!("already acting as @{prev}");
+        }
+        return Ok(());
+    }
+    let _ = ACCOUNT.set(login.to_string());
+    Ok(())
+}
+
+pub fn account() -> Option<&'static str> {
+    ACCOUNT.get().map(String::as_str)
+}
+
+/// Token of the chosen account, or None to use gh's active login. Never falls
+/// back to the active login when an account is set: posting as the wrong
+/// person is worse than failing.
+fn account_token() -> Result<Option<&'static str>> {
+    let Some(login) = account() else { return Ok(None) };
+    let t = ACCOUNT_TOKEN.get_or_init(|| {
+        let out = Command::new("gh")
+            .args(["auth", "token", "--hostname", GITHUB, "--user", login])
+            .env_remove("GH_TOKEN")
+            .env_remove("GITHUB_TOKEN")
+            .stdin(Stdio::null())
+            .output();
+        match out {
+            Ok(o) if o.status.success() && !o.stdout.trim_ascii().is_empty() => {
+                Ok(String::from_utf8_lossy(&o.stdout).trim().to_string())
+            }
+            _ => Err(format!(
+                "orc is set to act as @{login} on GitHub, but gh has no login for that account: \
+                 run `gh auth login` and sign in as {login} (gh keeps several accounts)"
+            )),
+        }
+    });
+    t.as_deref().map(Some).map_err(|e| anyhow!("{e}"))
+}
+
 pub fn run(args: &[&str], input: Option<&str>) -> Result<String> {
     let mut cmd = Command::new("gh");
+    if let Some(token) = account_token()? {
+        cmd.env("GH_TOKEN", token).env_remove("GITHUB_TOKEN");
+    }
     cmd.args(args).stdout(Stdio::piped()).stderr(Stdio::piped());
     cmd.stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() });
     let mut child = cmd.spawn().context("could not run `gh` (install the GitHub CLI and run `gh auth login`)")?;
@@ -213,7 +268,12 @@ pub fn git_auth(repo: &str) -> (Vec<String>, Vec<(String, String)>) {
     let (host, _) = split(repo);
     if host == GITHUB {
         let args = ["-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential"];
-        return (args.iter().map(|s| s.to_string()).collect(), vec![]);
+        // gh's credential helper honors GH_TOKEN, so pushes go out as the chosen account too.
+        let env = match account_token() {
+            Ok(Some(t)) => vec![("GH_TOKEN".to_string(), t.to_string())],
+            _ => vec![],
+        };
+        return (args.iter().map(|s| s.to_string()).collect(), env);
     }
     match forgejo::token(host) {
         Some(t) => {

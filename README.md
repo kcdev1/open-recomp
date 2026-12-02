@@ -30,6 +30,7 @@ Status: early. Design in [docs/DESIGN.md](docs/DESIGN.md), roadmap in
 curl -fsSL https://raw.githubusercontent.com/openrecomp/open-recomp/main/scripts/install.sh | sh   # Linux/macOS
 irm https://raw.githubusercontent.com/openrecomp/open-recomp/main/scripts/install.ps1 | iex   # Windows
 gh auth login
+orc account                              # who orc posts as (orc account <login> to pick another gh account here)
 orc env                                  # what your machine reports
 orc check "character faces render black" # who is already on it?
 orc search "texture untiling"

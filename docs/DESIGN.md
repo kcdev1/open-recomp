@@ -165,6 +165,10 @@ forgotten one is noise, not a lock.
      can revive it with `orc attempt renew`.
   3. Grace period (default 7 days) over: closed as not planned, with a stub
      outcome pointing at the last notes.
+  4. Knowledge PRs with no auto-merge run for their current commit (GitHub
+     drops events during outages) or only failed runs: the sweep dispatches
+     the auto-merge workflow for them, at most 3 tries per commit. Dispatched
+     runs do exactly what the pull_request_target run would.
 - **Paused** attempts get a longer lease and are not shown as active.
 - Coordinators can close any attempt.
 

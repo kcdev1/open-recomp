@@ -11,6 +11,11 @@ Hub repo: https://github.com/openrecomp/open-recomp
 
 - **git** and the **GitHub CLI** (`gh`). If `gh auth status` fails, ask the
   person to run `gh auth login` themselves. Never handle their credentials.
+  orc posts attempts and findings as gh's active account. If the person
+  wants a different one for this project (gh keeps several), they run
+  `orc account <login>` in the project; it is stored in `.orc/local.toml`,
+  never committed. `orc account` alone shows who orc acts as. Ask before
+  posting if you're not sure which account they want public.
 - **orc**, the open-recomp CLI and MCP server. Prebuilt binaries for Linux,
   macOS and Windows (the scripts check the release's SHA-256 before installing;
   show the person the command first):
