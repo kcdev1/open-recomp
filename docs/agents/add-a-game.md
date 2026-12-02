@@ -1,7 +1,7 @@
 # open-recomp: add a game (instructions for coding agents)
 
 The person wants a game listed on the open-recomp dashboard
-(https://leonardochappuis.github.io/open-recomp/). New entries are reviewed by
+(https://openrecomp.github.io/). New entries are reviewed by
 a maintainer before they appear; until then they show under "Unfiltered".
 
 ## 1. Collect the details (ask the person; don't guess)
@@ -25,7 +25,7 @@ a maintainer before they appear; until then they show under "Unfiltered".
 URL-encoding every value, and give it to the person to open and submit:
 
 ```
-https://github.com/leonardochappuis/open-recomp/issues/new?template=add-game.yml&title=%5Bgame%5D+<recomp or game name>&game_name=<...>&recomp_name=<...>&title_id=<...>&repo=<...>&cover=<...>&year=<...>&description=<...>
+https://github.com/openrecomp/open-recomp/issues/new?template=add-game.yml&title=%5Bgame%5D+<recomp or game name>&game_name=<...>&recomp_name=<...>&title_id=<...>&repo=<...>&cover=<...>&year=<...>&description=<...>
 ```
 
 Dropdowns (console, status) and checkboxes (targets) can't be prefilled; tell

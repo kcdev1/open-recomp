@@ -192,7 +192,7 @@ pub fn render_body(m: &Meta, problem: &str, hypothesis: &str, approach: &str) ->
          **Approach:** {approach}\n\n\
          {lease}\n\n\
          ---\n\
-         _Opened through [open-recomp](https://github.com/leonardochappuis/open-recomp) by @{owner}'s agent. \
+         _Opened through [open-recomp](https://github.com/openrecomp/open-recomp) by @{owner}'s agent. \
          Progress and findings are posted as comments. Human work queue: `is:issue is:open -label:orc:agent`._\n",
         scope = clean(&m.scope),
         problem = clean(problem),

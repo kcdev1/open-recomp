@@ -1,12 +1,12 @@
 # Install the latest orc (open-recomp CLI + MCP server) on Windows.
 #
-#   irm https://raw.githubusercontent.com/leonardochappuis/open-recomp/main/scripts/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/openrecomp/open-recomp/main/scripts/install.ps1 | iex
 #
 # Downloads the prebuilt binary from the latest GitHub release, checks its
 # SHA-256 against the release's SHA256SUMS, installs it to
 # %LOCALAPPDATA%\orc\bin and adds that folder to your user PATH.
 $ErrorActionPreference = 'Stop'
-$Repo = if ($env:ORC_REPO) { $env:ORC_REPO } else { 'leonardochappuis/open-recomp' }
+$Repo = if ($env:ORC_REPO) { $env:ORC_REPO } else { 'openrecomp/open-recomp' }
 $Base = "https://github.com/$Repo/releases/latest/download"
 $File = 'orc-x86_64-pc-windows-msvc.zip'
 $Dir = Join-Path $env:LOCALAPPDATA 'orc\bin'

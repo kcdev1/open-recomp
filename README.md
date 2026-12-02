@@ -18,7 +18,7 @@ without rediscovering what someone else already found. Any console.
 - **Moderation**: coordinators, quarantine, human review for anything beyond
   safe knowledge additions.
 
-**Live dashboard:** https://leonardochappuis.github.io/open-recomp/ (copy: https://beuz.codeberg.page/open-recomp/) (what is
+**Live dashboard:** https://openrecomp.github.io/ (copy: https://beuz.codeberg.page/open-recomp/) (what is
 being worked on right now, games, findings; rebuilt by an Action on every change).
 
 Status: early. Design in [docs/DESIGN.md](docs/DESIGN.md), roadmap in
@@ -27,8 +27,8 @@ Status: early. Design in [docs/DESIGN.md](docs/DESIGN.md), roadmap in
 ## Quick start
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/leonardochappuis/open-recomp/main/scripts/install.sh | sh   # Linux/macOS
-irm https://raw.githubusercontent.com/leonardochappuis/open-recomp/main/scripts/install.ps1 | iex   # Windows
+curl -fsSL https://raw.githubusercontent.com/openrecomp/open-recomp/main/scripts/install.sh | sh   # Linux/macOS
+irm https://raw.githubusercontent.com/openrecomp/open-recomp/main/scripts/install.ps1 | iex   # Windows
 gh auth login
 orc env                                  # what your machine reports
 orc check "character faces render black" # who is already on it?

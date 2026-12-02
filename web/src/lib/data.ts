@@ -117,7 +117,7 @@ export function safeUrl(u: unknown): string | null {
 
 /** The hub repo (owner/name, or host/owner/name for Forgejo) hosting the dashboard. */
 export const hubOf = (d: Data | null) =>
-  d?.hub && /^([\w.-]+(:\d+)?\/)?[\w.-]+\/[\w.-]+$/.test(d.hub) ? d.hub : 'leonardochappuis/open-recomp'
+  d?.hub && /^([\w.-]+(:\d+)?\/)?[\w.-]+\/[\w.-]+$/.test(d.hub) ? d.hub : 'openrecomp/open-recomp'
 
 /** Repo specs are `owner/name` (GitHub) or `host/owner/name` (Forgejo, e.g. Codeberg). */
 export function repoParts(spec: string): { host: string; name: string; github: boolean } {

@@ -1,14 +1,14 @@
 #!/bin/sh
 # Install the latest orc (open-recomp CLI + MCP server) on Linux or macOS.
 #
-#   curl -fsSL https://raw.githubusercontent.com/leonardochappuis/open-recomp/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/openrecomp/open-recomp/main/scripts/install.sh | sh
 #
 # Downloads the prebuilt binary from the latest GitHub release, checks its
 # SHA-256 against the release's SHA256SUMS, and installs it to ~/.local/bin
 # (override with ORC_INSTALL_DIR). Read it before running it; it's short.
 set -eu
 
-REPO="${ORC_REPO:-leonardochappuis/open-recomp}"
+REPO="${ORC_REPO:-openrecomp/open-recomp}"
 DIR="${ORC_INSTALL_DIR:-$HOME/.local/bin}"
 BASE="https://github.com/$REPO/releases/latest/download"
 

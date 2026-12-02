@@ -450,7 +450,7 @@ mod tests {
 
     #[test]
     fn repo_specs() {
-        assert!(check_repo("leonardochappuis/open-recomp").is_ok());
+        assert!(check_repo("openrecomp/open-recomp").is_ok());
         assert!(check_repo("codeberg.org/beuz/open-recomp").is_ok());
         assert!(check_repo("localhost:3000/me/kb").is_ok());
         assert!(check_repo("a/b/c").is_err());
@@ -458,7 +458,7 @@ mod tests {
         assert!(check_repo("/b").is_err());
         assert!(check_repo("codeberg.org/../x").is_err());
         assert_eq!(split("codeberg.org/beuz/open-recomp"), ("codeberg.org", "beuz/open-recomp"));
-        assert_eq!(split("leonardochappuis/open-recomp"), (GITHUB, "leonardochappuis/open-recomp"));
+        assert_eq!(split("openrecomp/open-recomp"), (GITHUB, "openrecomp/open-recomp"));
         assert_eq!(git_url("codeberg.org/beuz/kb"), "https://codeberg.org/beuz/kb.git");
         assert_eq!(git_url("localhost:3000/me/kb"), "http://localhost:3000/me/kb.git");
         assert_eq!(sibling("codeberg.org/beuz/kb", "me/kb"), "codeberg.org/me/kb");

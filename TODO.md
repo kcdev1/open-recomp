@@ -5,7 +5,7 @@
 - [x] ai-crew-sync review (docs/ai-crew-sync-review.md): optional add-on only
 - [x] `orc env` hardware/software profile (crates/orc-env)
 - [x] License: MIT
-- [x] Published at github.com/leonardochappuis/open-recomp, labels created
+- [x] Published at github.com/openrecomp/open-recomp (moved from a personal account to the openrecomp org), labels created
 
 ## Milestone 1 - knowledge MVP
 - [x] Findings format (Markdown + TOML front matter), load, search, scopes (crates/orc-kb)

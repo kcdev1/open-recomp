@@ -6,7 +6,7 @@ if known, its **recomp repository**.
 
 ## 1. Set up this machine
 
-Follow https://github.com/leonardochappuis/open-recomp/blob/main/docs/agents/setup.md
+Follow https://github.com/openrecomp/open-recomp/blob/main/docs/agents/setup.md
 (git, gh login by the person, orc).
 
 ## 2. Get the code
@@ -27,7 +27,7 @@ supply their own legally obtained copy of the game; never download one.
   it unless the project wants it):
 
   ```bash
-  orc init --name "<game>" --kb leonardochappuis/open-recomp --scope <scope>
+  orc init --name "<game>" --kb openrecomp/open-recomp --scope <scope>
   ```
 
 ## 4. Before writing any code
