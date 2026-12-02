@@ -33,7 +33,9 @@ pub fn attempts_text(attempts: &[&Attempt]) -> String {
             State::Paused => "paused".into(),
             State::Expired => "expired".into(),
         };
-        let _ = writeln!(s, "- #{} @{} [{state}] {}: {}", a.number, a.author, a.meta.scope, a.title);
+        let label = a.meta.agent_label();
+        let using = if label.is_empty() { String::new() } else { format!(" ({label})") };
+        let _ = writeln!(s, "- #{} @{}{using} [{state}] {}: {}", a.number, a.author, a.meta.scope, a.title);
     }
     s
 }

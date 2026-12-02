@@ -22,7 +22,7 @@
       renew, pause, close, finding PR + auto-merge, sweeper Action (remind, expire), close
       after grace, session-start hook; CI green on Linux, Windows, macOS
 - [ ] Live test of a finding PR from a fork (needs a second account without push access)
-- [ ] Codex hooks (session start context, lease renewal)
+- [x] Codex hooks and project MCP config (.codex/), agent + model recorded on attempts
 - [x] Prebuilt `orc` release binaries (release workflow; scripts/install.sh, install.ps1)
 - [ ] Session end: ask the agent to record an outcome for open attempts
 - [ ] Show unmerged finding PRs in search (labeled "pending")

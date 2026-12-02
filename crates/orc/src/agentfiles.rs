@@ -1,7 +1,8 @@
 //! Files that make any clone of a project join open-recomp automatically:
-//! Claude Code and Codex read AGENTS.md / CLAUDE.md, Claude Code starts the
-//! MCP server from .mcp.json (after the user approves it) and runs the hooks.
-//! Existing files are merged, never overwritten.
+//! Claude Code and Codex read AGENTS.md / CLAUDE.md; Claude Code starts the
+//! MCP server from .mcp.json and runs .claude/settings.json hooks; Codex does
+//! the same from .codex/config.toml and .codex/hooks.json once the person
+//! trusts the project. Existing files are merged, never overwritten.
 
 use anyhow::{Context, Result};
 use serde_json::{json, Value};
@@ -30,12 +31,42 @@ first (the person runs `gh auth login` themselves).
 
 const HOOK_START: &str = "command -v orc >/dev/null 2>&1 && orc hook session-start || true";
 const HOOK_STOP: &str = "command -v orc >/dev/null 2>&1 && orc hook stop || true";
+// Codex caps injected context at 2500 characters by default.
+const CODEX_HOOK_START: &str =
+    "command -v orc >/dev/null 2>&1 && orc hook session-start --agent codex --max-chars 2400 || true";
+const CODEX_HOOK_STOP: &str = "command -v orc >/dev/null 2>&1 && orc hook stop --agent codex || true";
+const CODEX_MCP: &str = "\n# open-recomp: shared knowledge and attempts (https://github.com/leonardochappuis/open-recomp)\n[mcp_servers.open-recomp]\ncommand = \"orc\"\nargs = [\"mcp\"]\n";
 
 pub fn write(root: &Path) -> Result<()> {
     agents_md(root)?;
     claude_md(root)?;
     mcp_json(root)?;
     claude_settings(root)?;
+    codex_files(root)?;
+    Ok(())
+}
+
+/// Codex: project MCP server and hooks (loaded once the project is trusted).
+pub fn codex_files(root: &Path) -> Result<()> {
+    let cfg = root.join(".codex/config.toml");
+    let text = std::fs::read_to_string(&cfg).unwrap_or_default();
+    if text.contains("[mcp_servers.open-recomp]") {
+        println!("kept .codex/config.toml");
+    } else {
+        std::fs::create_dir_all(root.join(".codex"))?;
+        std::fs::write(&cfg, format!("{}{CODEX_MCP}", text.trim_end()).trim_start().to_string() + "\n")?;
+        println!("added the open-recomp MCP server to .codex/config.toml");
+    }
+    let p = root.join(".codex/hooks.json");
+    let mut v = read_json(&p)?;
+    let a = ensure_hook(&mut v, "SessionStart", CODEX_HOOK_START);
+    let b = ensure_hook(&mut v, "Stop", CODEX_HOOK_STOP);
+    if a || b {
+        write_json(&p, &v)?;
+        println!("added open-recomp hooks to .codex/hooks.json (Codex asks you to trust them once)");
+    } else {
+        println!("kept .codex/hooks.json");
+    }
     Ok(())
 }
 
@@ -164,6 +195,12 @@ mod tests {
         assert_eq!(st["model"], "x");
         assert_eq!(st["hooks"]["Stop"].as_array().unwrap().len(), 2);
         assert_eq!(st["hooks"]["SessionStart"].as_array().unwrap().len(), 1);
+        let codex = std::fs::read_to_string(dir.join(".codex/config.toml")).unwrap();
+        assert_eq!(codex.matches("[mcp_servers.open-recomp]").count(), 1);
+        let parsed: toml::Value = toml::from_str(&codex).unwrap();
+        assert_eq!(parsed["mcp_servers"]["open-recomp"]["command"].as_str(), Some("orc"));
+        let ch: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".codex/hooks.json")).unwrap()).unwrap();
+        assert!(ch["hooks"]["SessionStart"].to_string().contains("--agent codex"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

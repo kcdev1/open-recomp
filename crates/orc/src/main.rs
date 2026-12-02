@@ -221,6 +221,12 @@ enum AttemptCmd {
         problem_issue: Option<u64>,
         #[arg(long)]
         lease_hours: Option<u32>,
+        /// Coding agent doing the work (default: detected by the session hook).
+        #[arg(long)]
+        agent: Option<String>,
+        /// Model doing the work (default: detected by the session hook).
+        #[arg(long)]
+        model: Option<String>,
     },
     List,
     Renew {
@@ -303,8 +309,20 @@ enum GameCmd {
 
 #[derive(Subcommand)]
 enum HookCmd {
-    SessionStart,
-    Stop,
+    /// Inject shared context (Claude Code and Codex SessionStart).
+    SessionStart {
+        /// Agent name if it can't be detected (claude-code, codex, ...).
+        #[arg(long)]
+        agent: Option<String>,
+        /// Trim the injected context to this many characters (Codex default limit: 2500).
+        #[arg(long)]
+        max_chars: Option<usize>,
+    },
+    /// Renew leases of attempts this machine works on (Stop hook).
+    Stop {
+        #[arg(long)]
+        agent: Option<String>,
+    },
 }
 
 fn main() {
@@ -447,8 +465,8 @@ fn run(cli: Cli) -> Result<()> {
             println!("archived {n} issues, {changed} file(s) changed");
         }
         Cmd::Mcp => mcp::serve()?,
-        Cmd::Hook(HookCmd::SessionStart) => hooks::session_start(),
-        Cmd::Hook(HookCmd::Stop) => hooks::stop(),
+        Cmd::Hook(HookCmd::SessionStart { agent, max_chars }) => hooks::session_start(agent, max_chars),
+        Cmd::Hook(HookCmd::Stop { agent }) => hooks::stop(agent),
     }
     Ok(())
 }
@@ -489,8 +507,9 @@ fn attempt(cmd: AttemptCmd) -> Result<()> {
     let repo = c.repo()?.to_string();
     let policy = || c.kb().map(|kb| kb.policy);
     match cmd {
-        AttemptCmd::Open { scope, problem, hypothesis, approach, problem_issue, lease_hours } => {
+        AttemptCmd::Open { scope, problem, hypothesis, approach, problem_issue, lease_hours, agent, model } => {
             let env = Environment::collect();
+            let (s_agent, s_model) = hooks::current_session();
             let scope = scope.unwrap_or_else(|| c.project.default_scope.clone());
             let a = attempts::open(
                 &repo,
@@ -503,6 +522,8 @@ fn attempt(cmd: AttemptCmd) -> Result<()> {
                     problem_issue,
                     lease_hours,
                     env: Some(&env),
+                    agent: agent.or(s_agent),
+                    model: model.or(s_model),
                 },
             )?;
             println!("#{} {} (lease until {})", a.number, a.url, a.meta.lease_expires);

@@ -219,7 +219,7 @@ impl Data {
             self.attempts.push(json!({
                 "repo": repo, "number": a.number, "url": a.url, "title": a.title, "author": a.author,
                 "scope": a.meta.scope, "state": a.meta.state, "lease_expires": a.meta.lease_expires,
-                "lease_hours": a.meta.lease_hours,
+                "lease_hours": a.meta.lease_hours, "agent": a.meta.agent, "model": a.meta.model,
                 "hw": a.meta.hw, "env": a.meta.env, "problem": a.meta.problem, "comments": a.comments,
                 "created_at": a.created_at, "updated_at": a.updated_at,
                 "hypothesis": field(&a.body, "Hypothesis"), "approach": field(&a.body, "Approach"),

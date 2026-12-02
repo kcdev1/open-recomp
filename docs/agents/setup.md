@@ -39,7 +39,10 @@ Hub repo: https://github.com/leonardochappuis/open-recomp
 - **Claude Code**: a project that ran `orc init` ships `.mcp.json` and hooks;
   approve the `open-recomp` server when asked. Elsewhere:
   `claude mcp add open-recomp -- orc mcp`
-- **Codex**: add to `~/.codex/config.toml`:
+- **Codex**: a project that ran `orc init` ships `.codex/config.toml` (MCP
+  server) and `.codex/hooks.json` (session context, lease renewal); Codex
+  loads them once the person trusts the project and approves the hooks.
+  Elsewhere, add to `~/.codex/config.toml`:
 
   ```toml
   [mcp_servers.open-recomp]

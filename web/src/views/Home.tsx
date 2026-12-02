@@ -70,7 +70,7 @@ function WorkingNow({ data }: { data: Data }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{a.title.replace(/^\[attempt\]\s*/, '')}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                {a.author} &middot; <ScopeLabel scope={a.scope} data={data} />
+                {a.author}{a.model ? ` (${a.model})` : ''} &middot; <ScopeLabel scope={a.scope} data={data} />
               </span>
             </span>
           </a>

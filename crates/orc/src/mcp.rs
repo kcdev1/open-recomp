@@ -151,6 +151,7 @@ fn tools() -> Vec<Value> {
                 "hypothesis": { "type": "string" },
                 "approach": { "type": "string" },
                 "problem_issue": { "type": "integer", "description": "Issue number of the problem this belongs to" },
+                "model": { "type": "string", "description": "Model id you are running as (shown to others so they know what's working on it)" },
                 "lease_hours": { "type": "integer" }
             }), &["problem", "hypothesis", "approach"]),
         tool("note_attempt", "Post progress on your attempt.", json!({ "number": number, "text": { "type": "string" } }), &["number", "text"]),
@@ -247,8 +248,8 @@ pub fn call(ctx: &Ctx, name: &str, a: &Value, client: Option<&str>) -> Result<St
                     evidence: evidence(a)?,
                     depends_on: strings(a, "depends_on"),
                     attempt: a.get("attempt").and_then(Value::as_u64),
-                    agent: client.map(String::from),
-                    model: s(a, "model").map(String::from),
+                    agent: client.map(String::from).or_else(|| crate::hooks::current_session().0),
+                    model: s(a, "model").map(String::from).or_else(|| crate::hooks::current_session().1),
                 },
             )?;
             pretty(out)
@@ -284,6 +285,8 @@ pub fn call(ctx: &Ctx, name: &str, a: &Value, client: Option<&str>) -> Result<St
                     problem_issue: a.get("problem_issue").and_then(Value::as_u64),
                     lease_hours: a.get("lease_hours").and_then(Value::as_u64).map(|h| h.min(u32::MAX as u64) as u32),
                     env: Some(&env),
+                    agent: client.map(String::from).or_else(|| crate::hooks::current_session().0),
+                    model: s(a, "model").map(String::from).or_else(|| crate::hooks::current_session().1),
                 },
             )?;
             format!("Opened attempt #{} ({}), lease until {}.", at.number, at.url, at.meta.lease_expires)

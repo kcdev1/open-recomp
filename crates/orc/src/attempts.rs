@@ -55,6 +55,25 @@ pub struct Meta {
     /// machine is likely to need the same fix.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hw: Option<Hw>,
+    /// Coding agent (claude-code, codex, ...) and model working on it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+}
+
+impl Meta {
+    /// "claude-code, claude-opus-5-5" / "codex" / "".
+    pub fn agent_label(&self) -> String {
+        [self.agent.as_deref(), self.model.as_deref()].into_iter().flatten().collect::<Vec<_>>().join(", ")
+    }
+}
+
+/// Agent and model names come from hooks and agents: keep them short and plain.
+pub fn clean_ident(s: Option<&str>) -> Option<String> {
+    let s = s?.trim();
+    let ok = !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:/@+-".contains(&b));
+    ok.then(|| s.to_string())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -158,10 +177,15 @@ fn clean(s: &str) -> String {
 pub fn render_body(m: &Meta, problem: &str, hypothesis: &str, approach: &str) -> String {
     let meta = serde_json::to_string(m).expect("serializable");
     let parent = m.problem.map(|n| format!("**Problem issue:** #{n}\n")).unwrap_or_default();
+    let agent = match m.agent_label() {
+        l if l.is_empty() => String::new(),
+        l => format!("**Agent:** {l}\n"),
+    };
     format!(
         "{MARK}{meta} -->\n\
          **Scope:** `{scope}`\n\
          {parent}\
+         {agent}\
          **Problem:** {problem}\n\n\
          **Hypothesis:** {hypothesis}\n\n\
          **Approach:** {approach}\n\n\
@@ -238,6 +262,8 @@ pub struct OpenArgs<'a> {
     pub problem_issue: Option<u64>,
     pub lease_hours: Option<u32>,
     pub env: Option<&'a orc_env::Environment>,
+    pub agent: Option<String>,
+    pub model: Option<String>,
 }
 
 pub fn open(repo: &str, policy: &Policy, a: OpenArgs) -> Result<Attempt> {
@@ -264,6 +290,8 @@ pub fn open(repo: &str, policy: &Policy, a: OpenArgs) -> Result<Attempt> {
         reminded: false,
         problem: a.problem_issue,
         hw: a.env.map(Hw::from_env),
+        agent: clean_ident(a.agent.as_deref()),
+        model: clean_ident(a.model.as_deref()),
     };
     let title = format!("[attempt] {}", one_line(a.problem, 80));
     let body = render_body(&meta, a.problem, a.hypothesis, a.approach);
@@ -503,6 +531,8 @@ mod tests {
                 reminded: false,
                 problem: Some(3),
                 hw: None,
+                agent: Some("codex".into()),
+                model: Some("gpt-5-codex".into()),
             },
             now,
         )

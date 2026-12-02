@@ -1,4 +1,4 @@
-import { ArrowUpRight, Clock, MessageSquare } from 'lucide-react'
+import { ArrowUpRight, Bot, Clock, MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ago, type Attempt, type Data } from '@/lib/data'
 import { Avatar, ExtLink, HardwareChips, ScopeLabel, TimeAgo, UserLink } from '@/components/common'
@@ -24,6 +24,13 @@ export function AttemptCard({ a, data, className }: { a: Attempt; data: Data; cl
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <UserLink login={a.author} className="text-foreground/90" />
+            {(a.model || a.agent) && (
+              <Tooltip content={[a.agent, a.model].filter(Boolean).join(', ')}>
+                <span className="inline-flex items-center gap-1 rounded-full border bg-card px-1.5 py-px text-[11px]">
+                  <Bot className="size-3" /> {a.model || a.agent}
+                </span>
+              </Tooltip>
+            )}
             <span>&middot;</span>
             <ScopeLabel scope={a.scope} data={data} />
           </div>

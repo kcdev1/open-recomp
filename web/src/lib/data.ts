@@ -19,6 +19,7 @@ export type Finding = {
 export type Attempt = {
   repo: string; number: number; url: string; title: string; author: string; scope: string
   state: 'active' | 'paused' | 'expired'; lease_expires: string; lease_hours?: number; hw?: Hw | null
+  agent?: string | null; model?: string | null
   comments: number; created_at: string; updated_at: string; hypothesis?: string | null; approach?: string | null; problem_text?: string | null
 }
 

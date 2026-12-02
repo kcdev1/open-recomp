@@ -139,13 +139,15 @@ pub fn check(ctx: &Ctx, text: &str, scope_path: Option<&str>) -> Result<String> 
                 let a = c.attempt;
                 let (m, hw) = hw_line(a.meta.hw.as_ref(), &mine);
                 let you = me.as_deref().is_some_and(|m| m.eq_ignore_ascii_case(&a.author));
-                let who = format!("@{}{} in #{}", a.author, if you { " (you)" } else { "" }, a.number);
+                let label = a.meta.agent_label();
+                let using = if label.is_empty() { String::new() } else { format!(" using {label}") };
+                let who = format!("@{}{} in #{}{using}", a.author, if you { " (you)" } else { "" }, a.number);
                 if m == HwMatch::DifferentGpu {
                     different.push(who)
                 } else {
                     same.push(who)
                 }
-                let _ = writeln!(out, "- #{} by @{} ({}) {}", a.number, a.author, a.url, a.title);
+                let _ = writeln!(out, "- #{} by @{}{using} ({}) {}", a.number, a.author, a.url, a.title);
                 let _ = writeln!(out, "  hardware: {hw}");
                 if let Some(h) = field(&a.body, "Hypothesis") {
                     let _ = writeln!(out, "  hypothesis: {}", short(&h, 200));

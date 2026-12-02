@@ -12,8 +12,9 @@ gh auth login                     # orc talks to GitHub as you
 ```
 
 Claude Code picks up `.mcp.json` (the `open-recomp` MCP server) and the hooks
-in `.claude/settings.json` automatically. For Codex, add to
-`~/.codex/config.toml`:
+in `.claude/settings.json` automatically. Codex does the same from
+`.codex/config.toml` and `.codex/hooks.json` once you trust this project.
+Outside a project, add to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.open-recomp]

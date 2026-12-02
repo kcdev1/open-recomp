@@ -16,6 +16,16 @@ pub struct LocalState {
     /// "owner/repo#123" -> tracking info
     #[serde(default)]
     pub attempts: BTreeMap<String, Tracked>,
+    /// Working directory -> agent and model seen by the last session-start hook there.
+    #[serde(default)]
+    pub sessions: BTreeMap<String, SessionInfo>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SessionInfo {
+    pub agent: Option<String>,
+    pub model: Option<String>,
+    pub at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -61,6 +71,22 @@ impl LocalState {
         self.attempts.remove(&key(repo, n));
     }
 
+    pub fn record_session(&mut self, cwd: &str, agent: Option<String>, model: Option<String>) {
+        let now = Utc::now();
+        self.sessions.retain(|_, s| now - s.at < Duration::days(7));
+        self.sessions.insert(cwd.to_string(), SessionInfo { agent, model, at: now });
+    }
+
+    /// The most recent session (last 24 h) in `cwd` or a directory containing it or inside it.
+    pub fn session_for(&self, cwd: &str) -> Option<&SessionInfo> {
+        let related = |k: &str| k == cwd || cwd.starts_with(&format!("{k}/")) || k.starts_with(&format!("{cwd}/"));
+        self.sessions
+            .iter()
+            .filter(|(k, s)| related(k) && Utc::now() - s.at < Duration::hours(24))
+            .max_by_key(|(_, s)| s.at)
+            .map(|(_, s)| s)
+    }
+
     pub fn due(&self, repo: &str, now: DateTime<Utc>) -> Vec<u64> {
         let prefix = format!("{repo}#");
         self.attempts
@@ -83,6 +109,9 @@ mod tests {
         let now = Utc::now();
         assert!(s.due("o/r", now).is_empty());
         assert_eq!(s.due("o/r", now + Duration::minutes(61)), vec![1]);
+        s.record_session("/w/game", Some("codex".into()), Some("gpt-5-codex".into()));
+        assert_eq!(s.session_for("/w/game/src").unwrap().model.as_deref(), Some("gpt-5-codex"));
+        assert!(s.session_for("/w/other").is_none());
         s.untrack("o/r", 1);
         assert!(s.due("o/r", now + Duration::days(1)).is_empty());
     }
