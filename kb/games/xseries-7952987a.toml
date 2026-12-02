@@ -1,0 +1,9 @@
+name = "Victory VI"
+title = "VIctory native Linux fork"
+platform = "xseries"
+id = "7952987A"
+status = "boots"
+year = 2026
+repos = ["kcdev1/victory-linux-native"]
+targets = ["linux"]
+description = "A fork of the VIctory layer that runs the Xbox Series build natively on Linux: the title's x86-64 code runs in VIctory's own process and console Direct3D 12 goes through vkd3d-proton. It boots to first gameplay at about 15 fps on an RTX 3080."
