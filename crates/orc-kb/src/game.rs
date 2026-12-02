@@ -132,6 +132,9 @@ mod tests {
     #[test]
     fn covers() {
         assert!(is_cover("https://example.com/a.png"));
+        assert!(is_cover(
+            "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_64/master/Named_Boxarts/Super%20Mario%2064%20(USA).png"
+        ));
         assert!(is_cover("kb/games/covers/x360-4d5307e6.webp"));
         assert!(!is_cover("http://example.com/a.png"));
         assert!(!is_cover("kb/games/covers/../../secret.png"));

@@ -57,15 +57,8 @@
       expired attempts, recent merges to revert, moderation, contributor reputation
 - [x] Test requests: orc test request/list/report/close, MCP request_test/list_tests/report_test,
       results carry the tester's hardware; Tests page on the dashboard
-- [ ] Game metadata and cover art from an open game database (user upload already works
-      as the fallback). Candidates to evaluate (check ToS/licensing,
-      API keys, attribution, hotlink vs cache rules before picking):
-  - Wikidata (CC0 metadata, cross-links to other DBs' ids; little box art)
-  - libretro-thumbnails (box art keyed by No-Intro/Redump names, good for consoles)
-  - SteamGridDB (community art, API key)
-  - TheGamesDB (API key)
-  - IGDB (via Twitch API, key + ToS)
-  - ScreenScraper (account, rate limits)
+- [x] Box art from libretro-thumbnails: `orc game covers`, auto-filled by `orc game add` and when a
+      request without a cover is approved (linked, not copied); Decomp Buddy catalog pending their reply
 - [x] Upload flow: covers limited to 1 MiB, bytes must match png/jpg/webp, maintainer approval,
       unreviewed covers hidden on Unfiltered until shown
 

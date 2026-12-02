@@ -3,6 +3,7 @@ mod archive;
 mod attempts;
 mod check;
 mod context;
+mod covers;
 mod dashboard;
 mod forge;
 mod hooks;
@@ -297,12 +298,21 @@ enum GameCmd {
         /// Local cover image to upload (png/jpg/webp, max 1 MiB).
         #[arg(long)]
         cover_file: Option<PathBuf>,
+        /// Don't look up box art on libretro-thumbnails when no cover is given.
+        #[arg(long)]
+        no_cover_lookup: bool,
         #[arg(long = "tag")]
         tags: Vec<String>,
         #[arg(long)]
         description: Option<String>,
     },
     List,
+    /// Search libretro-thumbnails for box art.
+    Covers {
+        #[arg(long)]
+        platform: String,
+        name: Vec<String>,
+    },
     /// Turn an approved "Add a game" issue into a catalog entry (used by the Action).
     FromIssue {
         #[arg(long)]
@@ -717,8 +727,14 @@ fn game(cmd: GameCmd) -> Result<()> {
             bail!("#{number} is not labeled {}", requests::LABEL_REQUEST);
         }
         let fields = requests::parse_form(v["body"].as_str().unwrap_or_default());
-        let g = requests::game_from_form(&fields)
+        let mut g = requests::game_from_form(&fields)
             .map_err(|e| anyhow::anyhow!("#{number} is not a valid game:\n- {}", e.join("\n- ")))?;
+        if g.cover.is_none() {
+            if let Some(c) = covers::best(&g.platform, &g.name) {
+                println!("box art from libretro-thumbnails: {}", c.name);
+                g.cover = Some(c.url);
+            }
+        }
         let root = root.unwrap_or(std::env::current_dir()?);
         let path = root.join(g.path());
         println!("{} ({}, {})", g.title.clone().unwrap_or_else(|| g.name.clone()), g.platform, g.id);
@@ -734,6 +750,16 @@ fn game(cmd: GameCmd) -> Result<()> {
         }
         return Ok(());
     }
+    if let GameCmd::Covers { platform, name } = &cmd {
+        let found = covers::search(platform, &name.join(" "))?;
+        if found.is_empty() {
+            println!("no matches");
+        }
+        for c in found {
+            println!("{:.2}  {}\n      {}", c.score, c.name, c.url);
+        }
+        return Ok(());
+    }
     let c = ctx()?;
     match cmd {
         GameCmd::Add {
@@ -746,11 +772,23 @@ fn game(cmd: GameCmd) -> Result<()> {
             region,
             year,
             repos,
-            cover,
+            mut cover,
             cover_file,
+            no_cover_lookup,
             tags,
             description,
         } => {
+            if cover.is_none() && cover_file.is_none() && !no_cover_lookup {
+                match covers::best(&platform, &name) {
+                    Some(c) => {
+                        println!("using box art: {} ({})", c.name, c.url);
+                        cover = Some(c.url);
+                    }
+                    None => println!(
+                        "no exact box art match; run `orc game covers --platform {platform} {name}` to pick one"
+                    ),
+                }
+            }
             let g = orc_kb::Game {
                 name,
                 title,
@@ -772,6 +810,7 @@ fn game(cmd: GameCmd) -> Result<()> {
             }
         }
         GameCmd::FromIssue { .. } => unreachable!("handled above"),
+        GameCmd::Covers { .. } => unreachable!("handled above"),
         GameCmd::List => {
             let kb = c.kb()?;
             if kb.games.is_empty() {
