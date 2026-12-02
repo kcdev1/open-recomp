@@ -32,7 +32,8 @@ site hosting, so it can take over completely if needed.
 1. Create an account at https://codeberg.org (a pseudonymous one is fine) and
    an **empty** repository, e.g. `open-recomp`.
 2. Codeberg: Settings, Applications, generate an access token with
-   **write:repository**.
+   **repository: read and write** and **user: read** (the Pages upload
+   checks who owns the token).
 3. GitHub repo: Settings, Secrets and variables, Actions:
    - secret `CODEBERG_TOKEN` = the token
    - variable `CODEBERG_REPO` = `your-codeberg-user/open-recomp`
